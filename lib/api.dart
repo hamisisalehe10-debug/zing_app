@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String baseUrl = 'http://127.0.0.1:PORT';
+const String baseUrl = 'http://127.0.0.1:8080';
 
 class Subject {
   final String key, name, icon;
