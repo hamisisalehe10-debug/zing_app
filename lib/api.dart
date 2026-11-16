@@ -23,6 +23,7 @@ List<Subject> parseSubjects(Map<String, dynamic> d) {
 class Api {
   static Map<String, String> _cookies = {};
   static String _csrf = '';
+  static String lastErr = '';
 
   static Future<void> init() async {
     final p = await SharedPreferences.getInstance();
@@ -82,7 +83,8 @@ class Api {
           .timeout(const Duration(seconds: 15));
       await _store(r);
       return _parse(r);
-    } catch (_) {
+    } catch (e) {
+      lastErr = e.toString();
       return _net();
     }
   }
@@ -111,7 +113,8 @@ class Api {
         await _store(r);
       }
       return _parse(r);
-    } catch (_) {
+    } catch (e) {
+      lastErr = e.toString();
       return _net();
     }
   }

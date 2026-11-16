@@ -113,7 +113,7 @@ class LandingScreen extends StatelessWidget {
                           style: zt(38, w: FontWeight.w900, c: kEm, h: 1.1)),
                       const SizedBox(height: 14),
                       if (offline) ...[
-                        Text('Could not load subjects. Check your connection.',
+                        Text('Could not load subjects. ${Api.lastErr}',
                             style: zt(16,
                                 w: FontWeight.w600, c: const Color(0xFF666666))),
                         const SizedBox(height: 12),
