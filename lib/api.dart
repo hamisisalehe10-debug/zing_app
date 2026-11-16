@@ -1,0 +1,118 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+const String baseUrl = 'http://127.0.0.1:PORT';
+
+class Subject {
+  final String key, name, icon;
+  final bool ready, on;
+  Subject(this.key, this.name, this.icon, this.ready, this.on);
+}
+
+List<Subject> parseSubjects(Map<String, dynamic> d) {
+  final l = d['subjects'];
+  if (l is! List) return [];
+  return l.map((e) {
+    final m = Map<String, dynamic>.from(e as Map);
+    return Subject(m['key'].toString(), m['name'].toString(),
+        (m['icon'] ?? '').toString(), m['ready'] == true, m['on'] == true);
+  }).toList();
+}
+
+class Api {
+  static Map<String, String> _cookies = {};
+  static String _csrf = '';
+
+  static Future<void> init() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString('cookies');
+    if (raw != null) {
+      try {
+        _cookies = Map<String, String>.from(jsonDecode(raw) as Map);
+      } catch (_) {}
+    }
+  }
+
+  static Future<void> _store(http.Response r) async {
+    final sc = r.headers['set-cookie'];
+    if (sc == null) return;
+    final re = RegExp(r'(?:^|,\s*)([^=;,\s]+)=([^;]*)');
+    for (final m in re.allMatches(sc)) {
+      final k = m.group(1)!;
+      final v = m.group(2)!;
+      if (v.isEmpty || v == 'deleted') {
+        _cookies.remove(k);
+      } else {
+        _cookies[k] = v;
+      }
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.setString('cookies', jsonEncode(_cookies));
+  }
+
+  static Map<String, String> _headers({bool post = false}) {
+    final h = <String, String>{'Accept': 'application/json'};
+    if (_cookies.isNotEmpty) {
+      h['Cookie'] =
+          _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
+    }
+    if (post) {
+      h['Content-Type'] = 'application/json';
+      h['X-CSRF'] = _csrf;
+    }
+    return h;
+  }
+
+  static Map<String, dynamic> _parse(http.Response r) {
+    try {
+      final d = jsonDecode(utf8.decode(r.bodyBytes));
+      if (d is Map) return Map<String, dynamic>.from(d);
+    } catch (_) {}
+    return {'error': 'Unexpected server response (${r.statusCode}).'};
+  }
+
+  static Map<String, dynamic> _net() =>
+      {'error': 'Network error. Check your connection.'};
+
+  static Future<Map<String, dynamic>> get(String path) async {
+    try {
+      final r = await http
+          .get(Uri.parse(baseUrl + path), headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      await _store(r);
+      return _parse(r);
+    } catch (_) {
+      return _net();
+    }
+  }
+
+  static Future<void> _ensureCsrf({bool force = false}) async {
+    if (_csrf.isNotEmpty && !force) return;
+    final d = await get('/api/app.php?a=csrf');
+    _csrf = (d['csrf'] ?? '').toString();
+  }
+
+  static Future<Map<String, dynamic>> post(
+      String path, Map<String, dynamic> body) async {
+    try {
+      await _ensureCsrf();
+      var r = await http
+          .post(Uri.parse(baseUrl + path),
+              headers: _headers(post: true), body: jsonEncode(body))
+          .timeout(const Duration(seconds: 15));
+      await _store(r);
+      if (r.statusCode == 403) {
+        await _ensureCsrf(force: true);
+        r = await http
+            .post(Uri.parse(baseUrl + path),
+                headers: _headers(post: true), body: jsonEncode(body))
+            .timeout(const Duration(seconds: 15));
+        await _store(r);
+      }
+      return _parse(r);
+    } catch (_) {
+      return _net();
+    }
+  }
+}

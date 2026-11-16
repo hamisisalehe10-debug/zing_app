@@ -1,0 +1,35 @@
+<svg class="cartoon" viewBox="0 0 300 280" role="img" aria-label="Juma, a student reading">
+<defs>
+<radialGradient id="js" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#c98b62"/><stop offset="1" stop-color="#9a6444"/></radialGradient>
+<linearGradient id="jt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fd6b0"/><stop offset="1" stop-color="#07977a"/></linearGradient>
+<radialGradient id="jb" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#FFF6BF"/><stop offset="1" stop-color="#FFC93C"/></radialGradient>
+<filter id="jf" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="150" cy="262" rx="95" ry="9" fill="#101F35" opacity=".18" filter="url(#jf)"/>
+<g transform="translate(150 170)">
+<g class="sym"><text x="-130" y="-50" font-size="30" font-weight="900" font-family="system-ui,sans-serif" fill="#08C49A">x²</text></g>
+<g class="sym s2"><text x="98" y="-62" font-size="34" font-weight="900" font-family="system-ui,sans-serif" fill="#FFA928">π</text></g>
+<g class="sym s3"><text x="-138" y="22" font-size="24" font-weight="900" font-family="system-ui,sans-serif" fill="#1F3A62">H₂O</text></g>
+<g transform="translate(0 -128)"><g class="bulb"><circle r="14" fill="url(#jb)"/><rect x="-7" y="12" width="14" height="8" rx="2" fill="#101F35"/></g>
+<g class="rays" stroke="#FFA928" stroke-width="3" stroke-linecap="round"><path d="M0 -26V-35M-22 -16L-29 -23M22 -16L29 -23M-28 2H-37M28 2H37"/></g></g>
+<path d="M-44 80Q-46 -8 -8 -18H8Q46 -8 44 80Z" fill="url(#jt)"/>
+<path d="M-10 -18L0 -2L10 -18Z" fill="#fff"/><path d="M-20 20Q-10 30 -16 50M18 24Q10 34 14 52" stroke="#05735e" stroke-width="2.5" fill="none" opacity=".5" stroke-linecap="round"/>
+<rect x="-9" y="-36" width="18" height="20" rx="6" fill="#8b5a3c"/>
+<g class="tilt">
+<circle cx="-29" cy="-60" r="5.5" fill="#8b5a3c"/><circle cx="29" cy="-60" r="5.5" fill="#8b5a3c"/>
+<circle cx="0" cy="-62" r="29" fill="url(#js)"/>
+<path d="M-30 -68Q-27 -98 0 -98Q27 -98 30 -68Q16 -82 0 -82Q-16 -82 -30 -68Z" fill="#161616"/><path d="M-14 -92Q0 -97 14 -92" stroke="#fff" stroke-width="2" opacity=".18" fill="none" stroke-linecap="round"/>
+<ellipse cx="-11" cy="-60" rx="6" ry="6.5" fill="#fff"/><ellipse cx="11" cy="-60" rx="6" ry="6.5" fill="#fff"/>
+<ellipse class="ey" cx="-11" cy="-57" rx="3.4" ry="3.8" fill="#2a1710"/><ellipse class="ey" cx="11" cy="-57" rx="3.4" ry="3.8" fill="#2a1710"/>
+<circle cx="-10" cy="-58.5" r="1.1" fill="#fff"/><circle cx="12" cy="-58.5" r="1.1" fill="#fff"/>
+<path d="M-18 -70Q-11 -74 -4 -70M4 -70Q11 -74 18 -70" stroke="#161616" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<g fill="none" stroke="#101F35" stroke-width="3"><circle cx="-11" cy="-60" r="10.5"/><circle cx="11" cy="-60" r="10.5"/><path d="M-0.5 -60H0.5"/></g>
+<path d="M-17 -64L-13 -68" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+<path d="M-2 -50Q0 -46 2 -50" stroke="#6a3b22" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M-9 -41Q0 -32 9 -41" stroke="#5a2e1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+<ellipse cx="-19" cy="-47" rx="5" ry="3" fill="#d9775a" opacity=".35"/><ellipse cx="19" cy="-47" rx="5" ry="3" fill="#d9775a" opacity=".35"/>
+</g>
+<path d="M-36 8L-60 52" stroke="#08A988" stroke-width="17" stroke-linecap="round"/><path d="M36 8L60 52" stroke="#08A988" stroke-width="17" stroke-linecap="round"/>
+<g transform="translate(0 62)"><path d="M-70 -8Q-35 -24 0 -4Q35 -24 70 -8V40Q35 26 0 44Q-35 26 -70 40Z" fill="#0a6e59"/><path d="M-63 -11Q-31 -25 0 -6Q31 -25 63 -11V33Q31 19 0 37Q-31 19 -63 33Z" fill="#fff" stroke="#101F35" stroke-width="3" stroke-linejoin="round"/><path d="M0 -6V37" stroke="#101F35" stroke-width="3"/><path d="M-52 4Q-30 -2 -10 6M-52 14Q-30 8 -10 16M-52 24Q-30 18 -10 26M10 6Q30 -2 52 4M10 16Q30 8 52 14M10 26Q30 18 52 24" stroke="#cfd8dc" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+<circle cx="-60" cy="54" r="8" fill="#8b5a3c"/><circle cx="60" cy="54" r="8" fill="#8b5a3c"/>
+</g></svg>

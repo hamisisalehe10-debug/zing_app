@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'api.dart';
 import 'splash.dart';
 
-void main() => runApp(const ZingApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Api.init();
+  runApp(const ZingApp());
+}
 
 class ZingApp extends StatelessWidget {
   const ZingApp({super.key});
@@ -11,7 +17,8 @@ class ZingApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
-          colorSchemeSeed: const Color(0xFF2E6FD8),
+          colorSchemeSeed: const Color(0xFF08C49A),
+          textTheme: GoogleFonts.nunitoTextTheme(),
         ),
         home: const SplashScreen(),
       );

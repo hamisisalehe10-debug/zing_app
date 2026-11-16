@@ -1,0 +1,39 @@
+<svg class="cartoon" viewBox="0 0 300 280" role="img" aria-label="Neema, a young scientist">
+<defs>
+<radialGradient id="ns" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#8a5a3a"/><stop offset="1" stop-color="#5a3520"/></radialGradient>
+<linearGradient id="nc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe9e6"/></linearGradient>
+<linearGradient id="nl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6df0cf"/><stop offset="1" stop-color="#08C49A"/></linearGradient>
+<filter id="nf" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="135" cy="268" rx="75" ry="8" fill="#101F35" opacity=".18" filter="url(#nf)"/>
+<g transform="translate(135 190)">
+<circle cx="0" cy="-90" r="13" fill="#161616"/><circle cx="0" cy="-52" r="38" fill="#161616"/>
+<path d="M-40 80Q-42 -6 -8 -12H8Q42 -6 40 80Z" fill="url(#nc)" stroke="#d3dedb" stroke-width="2"/>
+<path d="M-9 -12L0 24L9 -12Z" fill="#08C49A"/>
+<path d="M-9 -12L-21 6L-6 13L0 24ZM9 -12L21 6L6 13L0 24Z" fill="#fff" stroke="#d3dedb" stroke-width="2" stroke-linejoin="round"/>
+<rect x="-34" y="32" width="22" height="20" rx="4" fill="none" stroke="#d3dedb" stroke-width="2"/><rect x="-29" y="25" width="3.5" height="15" rx="1.7" fill="#FFA928"/>
+<path d="M-34 4L-46 46" stroke="#f1f6f5" stroke-width="16" stroke-linecap="round"/><circle cx="-46" cy="50" r="7.5" fill="#6b4226"/>
+<rect x="-8" y="-30" width="16" height="18" rx="6" fill="#5a3520"/>
+<circle cx="-26" cy="-48" r="5" fill="#5a3520"/><circle cx="26" cy="-48" r="5" fill="#5a3520"/>
+<circle cy="-50" r="26" fill="url(#ns)"/>
+<path d="M-27 -52Q-26 -78 0 -78Q26 -78 27 -52Q14 -64 0 -64Q-14 -64 -27 -52Z" fill="#161616"/>
+<path d="M-28 -66Q0 -78 28 -66" stroke="#101F35" stroke-width="5" fill="none" stroke-linecap="round"/>
+<circle cx="-11" cy="-70" r="8.5" fill="#bfeee2" stroke="#101F35" stroke-width="3"/><circle cx="11" cy="-70" r="8.5" fill="#bfeee2" stroke="#101F35" stroke-width="3"/>
+<path d="M-15 -74L-11 -77" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 -74L11 -77" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="-9" cy="-50" rx="5.5" ry="6" fill="#fff"/><ellipse cx="9" cy="-50" rx="5.5" ry="6" fill="#fff"/>
+<ellipse class="ey" cx="-8.5" cy="-49" rx="3.2" ry="3.7" fill="#2a1710"/><ellipse class="ey" cx="9.5" cy="-49" rx="3.2" ry="3.7" fill="#2a1710"/>
+<circle cx="-7.5" cy="-50.5" r="1.1" fill="#fff"/><circle cx="10.5" cy="-50.5" r="1.1" fill="#fff"/>
+<path d="M-15 -57Q-9 -61 -3 -57M3 -57Q9 -61 15 -57" stroke="#161616" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M-2 -43Q0 -39 2 -43" stroke="#3d2314" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M-10 -36Q0 -25 10 -36Z" fill="#7a1f1f"/><path d="M-7 -36H7V-33H-7Z" fill="#fff"/>
+<ellipse cx="-16" cy="-39" rx="5" ry="3" fill="#d9775a" opacity=".35"/><ellipse cx="16" cy="-39" rx="5" ry="3" fill="#d9775a" opacity=".35"/>
+<g transform="translate(32 4)"><g class="wv">
+<path d="M0 0L26 -26L36 -58" stroke="#f1f6f5" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="36" cy="-62" r="7.5" fill="#6b4226"/>
+<g transform="translate(36 -94)">
+<path d="M-7 -26H7V-10L21 20Q24 29 15 29H-15Q-24 29 -21 20L-7 -10Z" fill="#eaf7f3" stroke="#101F35" stroke-width="3" stroke-linejoin="round"/>
+<path d="M-17 11H17L21 20Q24 29 15 29H-15Q-24 29 -21 20Z" fill="url(#nl)"/>
+<path d="M-4 -22V-8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<circle class="bb" cx="0" cy="-34" r="4" fill="#08C49A"/><circle class="bb b2" cx="7" cy="-44" r="3" fill="#FFD45C"/><circle class="bb b3" cx="-6" cy="-52" r="2.5" fill="#08C49A"/>
+</g></g></g>
+</g></svg>

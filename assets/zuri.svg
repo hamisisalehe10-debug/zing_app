@@ -1,0 +1,35 @@
+<svg class="cartoon" viewBox="0 0 300 290" role="img" aria-label="Zuri, a student running">
+<defs>
+<radialGradient id="zs" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#b57650"/><stop offset="1" stop-color="#7a4a2e"/></radialGradient>
+<linearGradient id="zt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE585"/><stop offset="1" stop-color="#F0B535"/></linearGradient>
+<linearGradient id="zk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3f6f0"/></linearGradient>
+<filter id="zb" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="150" cy="262" rx="105" ry="9" fill="#101F35" opacity=".18" filter="url(#zb)"/>
+<g transform="translate(78 236) rotate(-14)"><g class="cd"><rect x="-70" y="-30" width="150" height="76" rx="14" fill="url(#zk)" stroke="#08C49A" stroke-width="6"/><rect x="-50" y="-8" width="64" height="10" rx="5" fill="#08C49A"/><rect x="-50" y="12" width="40" height="8" rx="4" fill="#bfeee2"/></g></g>
+<g transform="translate(214 240) rotate(-10)"><g class="cd d2"><rect x="-72" y="-34" width="144" height="86" rx="14" fill="url(#zk)" stroke="#08C49A" stroke-width="6"/><path d="M0 -20C5 -8 18 -4 18 10C18 20 9 26 0 26C-9 26 -18 20 -18 10C-18 3 -13 -3 -10 -6C-10 1 -7 4 -4 4C-6 -5 -3 -14 0 -20Z" fill="#FFA928"/><circle cx="0" cy="12" r="6" fill="#FFD45C"/></g></g>
+<g transform="translate(150 165)"><g class="bob">
+<g transform="translate(9 6)"><g class="lg b"><path d="M0 0L7 30L-3 54" stroke="#6f4429" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g transform="translate(-3 54)"><path d="M-13 0Q-13 -5 -5 -5H6Q15 -3 16 6V9H-13Z" fill="#e6e6e6"/><rect x="-13" y="7" width="29" height="5" rx="2.5" fill="#08C49A"/></g></g></g>
+<g transform="translate(20 -54)"><g class="arm b"><path d="M0 0L9 20" stroke="#E5AA2C" stroke-width="13" stroke-linecap="round"/><path d="M9 20L-2 40" stroke="#6f4429" stroke-width="9" stroke-linecap="round"/><circle cx="-2" cy="43" r="6.5" fill="#6f4429"/></g></g>
+<g transform="translate(-9 6)"><g class="lg a"><path d="M0 0L7 30L-3 54" stroke="#8d5a3b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g transform="translate(-3 54)"><path d="M-13 0Q-13 -5 -5 -5H6Q15 -3 16 6V9H-13Z" fill="#fff"/><rect x="-13" y="7" width="29" height="5" rx="2.5" fill="#08C49A"/></g></g></g>
+<path d="M-23 -4H23L25 17H3L0 9L-3 17H-25Z" fill="#1F3A62"/>
+<path d="M-24 -66Q0 -78 24 -66L21 -2Q0 6 -21 -2Z" fill="url(#zt)"/>
+<path d="M-22 -32Q0 -26 22 -32V-25Q0 -19 -22 -25Z" fill="#08C49A"/>
+<path d="M-12 -52Q-5 -42 -13 -36M11 -56Q16 -46 10 -40" stroke="#c98a14" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/>
+<g transform="translate(-20 -54)"><g class="arm a"><path d="M0 0L-9 20" stroke="#FFD45C" stroke-width="13" stroke-linecap="round"/><path d="M-9 20L2 40" stroke="#8d5a3b" stroke-width="9" stroke-linecap="round"/><circle cx="2" cy="43" r="6.5" fill="#8d5a3b"/></g></g>
+<rect x="-6" y="-76" width="12" height="14" rx="5" fill="#7a4a2e"/>
+<g transform="translate(0 -94)">
+<circle cx="-20" cy="-14" r="12" fill="#161616"/><circle cx="20" cy="-14" r="12" fill="#161616"/><circle cx="-23" cy="-17" r="4" fill="#fff" opacity=".14"/>
+<circle cx="-25" cy="3" r="5.5" fill="#7a4a2e"/><circle cx="25" cy="3" r="5.5" fill="#7a4a2e"/>
+<circle r="26" fill="url(#zs)"/>
+<path d="M-26 -4Q-25 -30 0 -30Q25 -30 26 -4Q13 -17 0 -17Q-13 -17 -26 -4Z" fill="#161616"/>
+<path d="M-26 -9Q0 -20 26 -9" stroke="#08C49A" stroke-width="7" fill="none" stroke-linecap="round"/>
+<ellipse cx="-9" cy="1" rx="5.5" ry="6" fill="#fff"/><ellipse cx="9" cy="1" rx="5.5" ry="6" fill="#fff"/>
+<ellipse class="ey" cx="-8.5" cy="2" rx="3.2" ry="3.8" fill="#2a1710"/><ellipse class="ey" cx="9.5" cy="2" rx="3.2" ry="3.8" fill="#2a1710"/>
+<circle cx="-7.5" cy="0.5" r="1.1" fill="#fff"/><circle cx="10.5" cy="0.5" r="1.1" fill="#fff"/>
+<path d="M-15 -6Q-9 -10 -3 -6M3 -6Q9 -10 15 -6" stroke="#161616" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M-2 7Q0 11 2 7" stroke="#5a2e1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M-8 14Q0 23 8 14Z" fill="#7a1f1f"/><path d="M-5 14H5L0 18Z" fill="#fff"/>
+<ellipse cx="-16" cy="11" rx="5" ry="3" fill="#e0856a" opacity=".4"/><ellipse cx="16" cy="11" rx="5" ry="3" fill="#e0856a" opacity=".4"/>
+</g>
+</g></g></svg>

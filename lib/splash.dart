@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
-import 'home.dart';
+import 'gate.dart';
 
 class _Kf {
   final double p, dy, sx, sy;
@@ -59,7 +59,7 @@ class _SplashScreenState extends State<SplashScreen>
       await Future.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
       Navigator.of(context).pushReplacement(PageRouteBuilder(
-        pageBuilder: (_, __, ___) => const HomeScreen(),
+        pageBuilder: (_, __, ___) => const Gate(),
         transitionDuration: const Duration(milliseconds: 400),
         transitionsBuilder: (_, a, __, child) =>
             FadeTransition(opacity: a, child: child),
