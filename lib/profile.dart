@@ -223,7 +223,7 @@ class _ProfileState extends State<ProfileScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Text('Overview\', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text('Overview', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             Wrap(spacing: 12, runSpacing: 12, children: [
               _tile(context, const Icon(Icons.local_fire_department, color: Color(0xFFFF9600), size: 30), '${me.streak} days', 'Day streak'),
