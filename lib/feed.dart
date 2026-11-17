@@ -373,7 +373,7 @@ class _FeedState extends State<FeedScreen> {
               list,
               if (fresh > 0)
                 Positioned(
-                  top: 8,
+                  top: 84,
                   left: 0,
                   right: 0,
                   child: Center(
