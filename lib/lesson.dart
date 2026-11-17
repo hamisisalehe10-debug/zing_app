@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'mathtext.dart';
 
 const _pal = [Color(0xFF1CB0F6), Color(0xFFFF9600), Color(0xFFA560E8), Color(0xFF08C49A), Color(0xFFFF4B4B), Color(0xFFFFC800)];
 const _green = Color(0xFF58CC02);
@@ -176,8 +177,8 @@ class _LessonState extends State<LessonScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: bg, border: Border.all(color: bc, width: 2), borderRadius: BorderRadius.circular(16)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(text, style: _ts(17, w: FontWeight.w800)),
-            if (sub.isNotEmpty) Text(sub, style: _ts(13, c: _grey)),
+            MathText(text, style: _ts(17, w: FontWeight.w800)),
+            if (sub.isNotEmpty) MathText(sub, style: _ts(13, c: _grey)),
           ]),
         ),
       ),
@@ -189,9 +190,9 @@ class _LessonState extends State<LessonScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Center(child: _svg((s['svg'] ?? '').toString(), s['fg'] != null ? 230 : 200)),
       const SizedBox(height: 14),
-      Text((s['title'] ?? '').toString(), style: _ts(26, w: FontWeight.w900)),
+      MathText((s['title'] ?? '').toString(), style: _ts(26, w: FontWeight.w900)),
       const SizedBox(height: 8),
-      Text((s['text'] ?? '').toString(), style: _ts(18, w: FontWeight.w600).copyWith(height: 1.4)),
+      MathText((s['text'] ?? '').toString(), style: _ts(18, w: FontWeight.w600).copyWith(height: 1.4)),
       for (var k = 0; k < items.length; k++)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -200,8 +201,8 @@ class _LessonState extends State<LessonScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: (items[k] as List)[0].toString(), style: _ts(17, w: FontWeight.w900)),
-                TextSpan(text: ' \u2013 ${(items[k] as List)[1]}', style: _ts(17, w: FontWeight.w600)),
+                ...mathSpans((items[k] as List)[0].toString(), _ts(17, w: FontWeight.w900)),
+                ...mathSpans(' \u2013 ${(items[k] as List)[1]}', _ts(17, w: FontWeight.w600)),
               ])),
             ),
           ]),
@@ -213,7 +214,7 @@ class _LessonState extends State<LessonScreen> {
     final o = (s['o'] as List).map((e) => e.toString()).toList();
     final checked = fb == 'ok' || fb == 'no';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text((s['q'] ?? '').toString(), style: _ts(22, w: FontWeight.w900)),
+      MathText((s['q'] ?? '').toString(), style: _ts(22, w: FontWeight.w900)),
       const SizedBox(height: 16),
       for (var k = 0; k < o.length; k++)
         _opt(o[k], checked ? (k == ansIdx ? 'good' : (k == sel ? 'bad' : '')) : (k == sel ? 'sel' : ''),
@@ -226,7 +227,7 @@ class _LessonState extends State<LessonScreen> {
     final rights = (s['R'] as List).map((e) => e.toString()).toList();
     final checked = fb == 'ok' || fb == 'no';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text((s['q'] ?? '').toString(), style: _ts(22, w: FontWeight.w900)),
+      MathText((s['q'] ?? '').toString(), style: _ts(22, w: FontWeight.w900)),
       const SizedBox(height: 6),
       Text('Tap a word on the left, then tap its match on the right.', style: _ts(14, c: _grey)),
       const SizedBox(height: 14),
@@ -378,9 +379,9 @@ class _LessonState extends State<LessonScreen> {
       child: SafeArea(
         top: false,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (head.isNotEmpty) Text(head, style: _ts(20, w: FontWeight.w900, c: tc)),
+          if (head.isNotEmpty) MathText(head, style: _ts(20, w: FontWeight.w900, c: tc)),
           if (text.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(text, style: _ts(15, c: tc))),
+            Padding(padding: const EdgeInsets.only(top: 4), child: MathText(text, style: _ts(15, c: tc))),
           if (head.isNotEmpty || text.isNotEmpty) const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,

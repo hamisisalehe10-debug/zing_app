@@ -25,6 +25,8 @@ class Api {
   static String _csrf = '';
   static String lastErr = '';
 
+  static Map<String, String> get imgHeaders => _headers();
+
   static Future<void> init() async {
     final p = await SharedPreferences.getInstance();
     final raw = p.getString('cookies');

@@ -8,6 +8,8 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_svg: ^2.0.10
+  flutter_math_fork: ^0.7.2
+  image_picker: ^1.1.2
   lottie: ^3.1.2
   google_fonts: ^6.2.1
   http: ^1.2.2

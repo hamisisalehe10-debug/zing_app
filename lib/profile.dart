@@ -1,11 +1,95 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'api.dart';
+import 'avatar.dart';
 import 'topbar.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final Me me;
   const ProfileScreen({super.key, required this.me});
+  @override
+  State<ProfileScreen> createState() => _ProfileState();
+}
+
+class _ProfileState extends State<ProfileScreen> {
+  late int pv = widget.me.pv;
+  bool busy = false;
+
+  void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  void _finish(Map<String, dynamic> d) {
+    if (!mounted) return;
+    if (d['error'] != null) {
+      setState(() => busy = false);
+      _snack(d['error'].toString());
+      return;
+    }
+    setState(() {
+      busy = false;
+      pv = (d['pv'] as num?)?.toInt() ?? 0;
+    });
+    ZingTopBar.bump();
+  }
+
+  Future<void> _gallery() async {
+    try {
+      final x = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 800, maxHeight: 800, imageQuality: 85);
+      if (x == null) return;
+      setState(() => busy = true);
+      final bytes = await x.readAsBytes();
+      _finish(await Api.post('/api/avatar.php?a=upload', {'data': base64Encode(bytes)}));
+    } catch (_) {
+      if (mounted) {
+        setState(() => busy = false);
+        _snack('Could not open your photos.');
+      }
+    }
+  }
+
+  Future<void> _google() async {
+    setState(() => busy = true);
+    final r = await googlePhoto(widget.me.email, interactive: true);
+    if (!mounted) return;
+    if (r.isNotEmpty) {
+      setState(() => busy = false);
+      _snack(r);
+      return;
+    }
+    final d = await Api.get('/api/me.php');
+    _finish(d['error'] != null ? {'pv': pv} : {'pv': d['pv']});
+  }
+
+  Future<void> _remove() async {
+    setState(() => busy = true);
+    _finish(await Api.post('/api/avatar.php?a=remove', {}));
+  }
+
+  void _sheet() {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Choose from gallery'),
+              onTap: () { Navigator.pop(ctx); _gallery(); }),
+          ListTile(
+              leading: const Icon(Icons.account_circle_rounded),
+              title: const Text('Use my Google photo'),
+              onTap: () { Navigator.pop(ctx); _google(); }),
+          if (pv > 0)
+            ListTile(
+                leading: const Icon(Icons.face_rounded),
+                title: const Text('Use my cartoon'),
+                onTap: () { Navigator.pop(ctx); _remove(); }),
+        ]),
+      ),
+    );
+  }
 
   Widget _tile(BuildContext context, Widget icon, String big, String small) {
     final w = (MediaQuery.of(context).size.width - 52) / 2;
@@ -21,7 +105,9 @@ class ProfileScreen extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(big, style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text(small, style: GoogleFonts.nunito(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
+            Text(small,
+                style: GoogleFonts.nunito(
+                    fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
           ]),
         ),
       ]),
@@ -30,6 +116,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final me = widget.me;
     return Scaffold(
       backgroundColor: Colors.white,
       body: ListView(padding: EdgeInsets.zero, children: [
@@ -38,15 +125,34 @@ class ProfileScreen extends StatelessWidget {
           height: 300,
           child: Stack(children: [
             Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: SvgPicture.string(me.avatar, fit: BoxFit.contain, alignment: Alignment.bottomCenter),
-              ),
+              child: pv > 0
+                  ? Center(child: ZAvatar(uid: me.id, pv: pv, svg: me.avatar, size: 190))
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 40),
+                      child: SvgPicture.string(me.avatar, fit: BoxFit.contain, alignment: Alignment.bottomCenter),
+                    ),
             ),
             SafeArea(
               child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, size: 32)),
+                  onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 32)),
+            ),
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: busy
+                    ? const CircularProgressIndicator()
+                    : ElevatedButton.icon(
+                        onPressed: _sheet,
+                        icon: const Icon(Icons.photo_camera_rounded),
+                        label: const Text('Change photo'),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1CB0F6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                      ),
+              ),
             ),
           ]),
         ),
@@ -56,7 +162,8 @@ class ProfileScreen extends StatelessWidget {
             Text(me.name, style: GoogleFonts.nunito(fontSize: 28, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text('JOINED ${me.joined}',
-                style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF999999))),
+                style: GoogleFonts.nunito(
+                    fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF999999))),
             const SizedBox(height: 20),
             Text('Overview', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),

@@ -3,18 +3,23 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 import 'api.dart';
+import 'avatar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'profile.dart';
 
 int _i(dynamic v) => (v as num?)?.toInt() ?? 0;
 
 class Me {
-  final String name, joined, avatar;
-  final int xp, streak, charges, max, next, cost, every, lessons, stars, subjects;
+  final String name, joined, avatar, email;
+  final int id, pv, xp, streak, charges, max, next, cost, every, lessons, stars, subjects;
   final bool today;
   Me(Map<String, dynamic> d)
       : name = (d['name'] ?? '').toString(),
         joined = (d['joined'] ?? '').toString(),
         avatar = (d['avatar'] ?? '').toString(),
+        email = (d['email'] ?? '').toString(),
+        id = _i(d['id']),
+        pv = _i(d['pv']),
         xp = _i(d['xp']),
         streak = _i(d['streak']),
         charges = _i(d['charges']),
@@ -102,7 +107,17 @@ class _TopState extends State<ZingTopBar> {
   Future<void> _load() async {
     final d = await Api.get('/api/me.php');
     if (!mounted || d['error'] != null) return;
-    setState(() => me = Me(d));
+    final m = Me(d);
+    setState(() => me = m);
+    if (m.pv == 0 && m.email.isNotEmpty) {
+      final p = await SharedPreferences.getInstance();
+      final k = 'gp_${m.id}';
+      if (p.getBool(k) != true) {
+        await p.setBool(k, true);
+        final r = await googlePhoto(m.email);
+        if (r.isEmpty && mounted) _load();
+      }
+    }
   }
 
   void _profile() {
@@ -147,16 +162,7 @@ class _TopState extends State<ZingTopBar> {
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       GestureDetector(
         onTap: _profile,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFDDF4FF)),
-          child: ClipOval(
-            child: (m == null || m.avatar.isEmpty)
-                ? const Icon(Icons.person, color: Color(0xFF1CB0F6))
-                : SvgPicture.string(m.avatar, fit: BoxFit.cover, alignment: Alignment.topCenter),
-          ),
-        ),
+        child: ZAvatar(uid: m?.id ?? 0, pv: m?.pv ?? 0, svg: m?.avatar ?? '', size: 44),
       ),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

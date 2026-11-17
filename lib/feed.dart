@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'avatar.dart';
 import 'bottombar.dart';
 
 const _teal = Color(0xFF08C49A);
@@ -143,7 +144,7 @@ class _FeedState extends State<FeedScreen> {
       decoration: BoxDecoration(border: Border.all(color: _line, width: 2), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          _avatar(av[who] ?? '', 42),
+          ZAvatar(uid: (p['uid'] as num?)?.toInt() ?? 0, pv: (p['pv'] as num?)?.toInt() ?? 0, svg: av[who] ?? '', size: 42),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -447,7 +448,7 @@ class _CommentsState extends State<_Comments> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          _avatar(av[c['who'].toString()] ?? '', 36),
+                          ZAvatar(uid: (c['uid'] as num?)?.toInt() ?? 0, pv: (c['pv'] as num?)?.toInt() ?? 0, svg: av[c['who'].toString()] ?? '', size: 36),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
