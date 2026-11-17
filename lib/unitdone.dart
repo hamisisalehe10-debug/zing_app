@@ -511,7 +511,7 @@ class _UnitState extends State<UnitCompleteScreen>
         scale: s,
         child: SizedBox(
             width: size,
-            height: size * 1.1,
+            height: size * 1.2,
             child: OwlCelebration(size: size)),
       ),
     );
