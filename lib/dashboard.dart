@@ -5,6 +5,7 @@ import 'api.dart';
 import 'gate.dart';
 import 'onboarding.dart';
 import 'svganim.dart';
+import 'subject.dart';
 import 'zingword.dart';
 import 'widgets.dart';
 
@@ -52,8 +53,10 @@ class _DashState extends State<DashboardScreen> {
         edge: kLine,
         outline: kLine,
         depth: 5,
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('${s['name']} lessons are coming in the next update.'))),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => SubjectScreen(
+                subjectKey: (s['key'] ?? '').toString(),
+                name: (s['name'] ?? '').toString()))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
