@@ -28,10 +28,6 @@ jobs:
           echo "$KS_B64" | base64 -d > android/app/zing-release.jks
           python3 tools/sign.py
           sh tools/nolint.sh
-      - name: Make icon
-        run: |
-          sudo apt-get install -y librsvg2-bin
-          rsvg-convert -w 1024 -h 1024 tools/icon.svg -o tools/icon.png
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build apk --release
