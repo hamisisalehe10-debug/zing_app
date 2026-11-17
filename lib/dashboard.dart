@@ -8,6 +8,7 @@ import 'svganim.dart';
 import 'bottombar.dart';
 import 'subject.dart';
 import 'zingword.dart';
+import 'homeheader.dart';
 import 'widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -120,7 +121,7 @@ class _DashState extends State<DashboardScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const Center(child: ZingWord()),
+          const HomeHeader(),
           const SizedBox(height: 8),
           Center(
             child: Lottie.asset('assets/birdie.json',

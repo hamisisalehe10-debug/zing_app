@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'avatar.dart';
 import 'bottombar.dart';
+import 'find.dart';
 import 'social.dart';
 import 'userprofile.dart';
 
@@ -135,7 +136,10 @@ class _FeedState extends State<FeedScreen> {
   Future<void> _compose() async {
     final ok = await showModalBottomSheet<bool>(
         context: context, isScrollControlled: true, builder: (_) => const _Compose());
-    if (ok == true) _load(quiet: true);
+    if (ok == true) {
+      _snack('Posted!');
+      _top();
+    }
   }
 
   Future<void> _comments(Map<String, dynamic> p) async {
@@ -149,6 +153,29 @@ class _FeedState extends State<FeedScreen> {
     );
     if (mounted) _load(quiet: true);
   }
+
+  Future<void> _find() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FindScreen()));
+    if (mounted) _load(quiet: true);
+  }
+
+  Widget _composer() => GestureDetector(
+        onTap: _compose,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+              color: const Color(0xFFF3FBF8),
+              border: Border.all(color: zTeal, width: 2),
+              borderRadius: BorderRadius.circular(18)),
+          child: Row(children: [
+            const Icon(Icons.edit_rounded, color: zTeal),
+            const SizedBox(width: 12),
+            Expanded(child: Text('What did you learn today?', style: zf(16, c: zMute))),
+            Text('POST', style: zf(14, w: FontWeight.w900, c: zTeal)),
+          ]),
+        ),
+      );
 
   void _top() {
     if (sc.hasClients) sc.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
@@ -290,12 +317,13 @@ class _FeedState extends State<FeedScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 90),
           children: [
+            _composer(),
             if (posts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(40),
                 child: Text(
                     tab == 'following'
-                        ? 'Follow learners to see their posts here.\nTap a name in the World tab.'
+                        ? 'Follow learners to see their posts here.\nTap the + person icon to find learners.'
                         : 'No posts yet.\nBe the first to share what you learned!',
                     textAlign: TextAlign.center,
                     style: zf(17, c: zMute)),
@@ -328,6 +356,10 @@ class _FeedState extends State<FeedScreen> {
                   Text('Zing World', style: zf(26, w: FontWeight.w900)),
                   Text('Learn together. Share what you learned.', style: zf(13, c: zMute)),
                 ]),
+              ),
+              IconButton(
+                onPressed: _find,
+                icon: const Icon(Icons.person_add_alt_1_rounded, color: zTeal, size: 28),
               ),
             ]),
           ),
