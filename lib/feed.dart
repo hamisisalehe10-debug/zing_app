@@ -138,6 +138,7 @@ class _FeedState extends State<FeedScreen> {
         context: context, isScrollControlled: true, builder: (_) => const _Compose());
     if (ok == true) {
       _snack('Posted!');
+      _load(quiet: true);
       _top();
     }
   }
