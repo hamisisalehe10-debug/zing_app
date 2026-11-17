@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:lottie/lottie.dart';
 import 'gate.dart';
 
@@ -49,12 +50,32 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   static const _total = 4.2;
+  static const _cues = <String, double>{
+    'z': .59, 'i': .89, 'n': 1.19, 'g1': 1.49, 'g2': 2.2,
+  };
+  final _snd = <String, AudioPlayer>{};
+  final _fired = <String>{};
+
+  void _cue() {
+    final t = _c.value * _total;
+    _cues.forEach((k, at) {
+      if (t >= at && _fired.add(k)) {
+        _snd[k]?.resume().catchError((_) {});
+      }
+    });
+  }
   late final AnimationController _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 4200));
 
   @override
   void initState() {
     super.initState();
+    for (final k in _cues.keys) {
+      final p = AudioPlayer();
+      _snd[k] = p;
+      p.setSource(AssetSource('sounds/snd_$k.wav')).catchError((_) {});
+    }
+    _c.addListener(_cue);
     _c.forward().whenComplete(() async {
       await Future.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
@@ -69,6 +90,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _c.removeListener(_cue);
+    for (final p in _snd.values) {
+      p.dispose();
+    }
     _c.dispose();
     super.dispose();
   }
