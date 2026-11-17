@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 import 'lesson.dart';
+import 'topbar.dart';
 
 TextStyle _st(double s, {FontWeight w = FontWeight.w700, Color c = const Color(0xFF3C3C3C)}) =>
     GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
@@ -52,7 +53,7 @@ class _SubjectState extends State<SubjectScreen> {
   Future<void> _open(String id) async {
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => LessonScreen(subject: widget.subjectKey, lessonId: id)));
-    if (mounted) _load(quiet: true);
+    if (mounted) { _load(quiet: true); ZingTopBar.bump(); }
   }
 
   Widget _row(Map<String, dynamic> l, int ri, Color c1) {
@@ -154,7 +155,7 @@ class _SubjectState extends State<SubjectScreen> {
             padding: const EdgeInsets.fromLTRB(4, 4, 16, 0),
             child: Row(children: [
               IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 24)),
-              Expanded(child: Text(widget.name, style: _st(22, w: FontWeight.w900))),
+              Expanded(child: ZingTopBar(subjectName: widget.name)),
             ]),
           ),
           SizedBox(
