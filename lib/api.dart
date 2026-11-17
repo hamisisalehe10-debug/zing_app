@@ -2,7 +2,28 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String baseUrl = 'https://zingapp.alwaysdata.net';
+String baseUrl = 'https://zingapp.alwaysdata.net';
+const String _configUrl =
+    'https://raw.githubusercontent.com/hamisisalehe10-debug/zing-config/main/config.json';
+
+Future<void> loadConfig() async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getString('server_url');
+  if (saved != null && saved.startsWith('https://')) baseUrl = saved;
+  try {
+    final r = await http
+        .get(Uri.parse(_configUrl))
+        .timeout(const Duration(seconds: 4));
+    if (r.statusCode == 200) {
+      final v = (jsonDecode(r.body)['server'] ?? '').toString().trim();
+      final s = v.replaceAll(RegExp(r'/+$'), '');
+      if (s.startsWith('https://')) {
+        baseUrl = s;
+        await prefs.setString('server_url', s);
+      }
+    }
+  } catch (_) {}
+}
 
 class Subject {
   final String key, name, icon;
