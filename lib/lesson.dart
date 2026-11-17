@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'unitdone.dart';
 import 'mathtext.dart';
 
 const _pal = [Color(0xFF1CB0F6), Color(0xFFFF9600), Color(0xFFA560E8), Color(0xFF08C49A), Color(0xFFFF4B4B), Color(0xFFFFC800)];
@@ -145,7 +146,18 @@ class _LessonState extends State<LessonScreen> {
     setState(() => shared = true);
   }
 
-  void _goNext() {
+  bool _celebrated = false;
+
+  Future<void> _goNext() async {
+    if (!_celebrated) {
+      _celebrated = true;
+      await maybeCelebrateUnit(context, widget.lessonId, win: win);
+      if (!mounted) return;
+    }
+    _goNextInner();
+  }
+
+  void _goNextInner() {
     if (nextId == null) {
       Navigator.of(context).pop();
       return;

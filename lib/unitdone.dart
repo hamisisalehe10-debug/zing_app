@@ -101,26 +101,65 @@ class _Fanfare {
   static Uint8List? _b;
   static final AudioPlayer _pl = AudioPlayer();
 
-  static Uint8List _wav(List<List<double>> tones) {
+  static Uint8List _build() {
     const sr = 22050;
-    var total = 0.0;
-    for (final t in tones) {
-      total = math.max(total, t[1] + t[2]);
-    }
-    final n = (total * sr).ceil() + 1;
+    const total = 5.0;
+    final n = (total * sr).ceil();
     final buf = List<double>.filled(n, 0.0);
-    for (final t in tones) {
-      final f = t[0];
-      final d = t[1];
-      final s0 = (t[2] * sr).floor();
+    final rnd = math.Random(7);
+
+    void tone(double f, double d, double st, double amp) {
+      final s0 = (st * sr).floor();
       final cnt = (d * sr).floor();
       for (var k = 0; k < cnt && s0 + k < n; k++) {
         final tt = k / sr;
         final attack = k < 200 ? k / 200 : 1.0;
         final env = attack * math.pow(0.02, tt / d);
-        buf[s0 + k] += math.sin(2 * math.pi * f * tt) * env * 0.16;
+        final w = math.sin(2 * math.pi * f * tt) +
+            0.3 * math.sin(4 * math.pi * f * tt);
+        buf[s0 + k] += w * env * amp;
       }
     }
+
+    var lp = 0.0;
+    final w0 = (0.15 * sr).floor();
+    final wn = (0.6 * sr).floor();
+    for (var k = 0; k < wn && w0 + k < n; k++) {
+      lp = lp * 0.82 + (rnd.nextDouble() * 2 - 1) * 0.18;
+      buf[w0 + k] += lp * math.sin(math.pi * k / wn) * 0.9;
+    }
+
+    tone(523.25, 0.22, 0.0, 0.16);
+    tone(659.25, 0.22, 0.14, 0.16);
+    tone(783.99, 0.22, 0.28, 0.16);
+    tone(1046.5, 0.5, 0.42, 0.16);
+    for (final f in [523.25, 659.25, 783.99, 1046.5]) {
+      tone(f, 1.3, 0.95, 0.13);
+    }
+    tone(1568.0, 0.35, 1.5, 0.12);
+    tone(2093.0, 0.35, 1.75, 0.12);
+    tone(1568.0, 0.6, 2.0, 0.12);
+    tone(880.0, 0.6, 2.3, 0.14);
+    tone(1108.7, 0.6, 2.55, 0.14);
+    tone(1318.5, 0.9, 2.8, 0.16);
+
+    for (var c = 0; c < 170; c++) {
+      final st = 0.9 + rnd.nextDouble() * 3.6;
+      final s0 = (st * sr).floor();
+      final cnt = (0.035 * sr).floor();
+      final gain = 0.28 * (1 - (st - 0.9) / 4.6);
+      for (var k = 0; k < cnt && s0 + k < n; k++) {
+        buf[s0 + k] +=
+            (rnd.nextDouble() * 2 - 1) * math.pow(0.03, k / cnt) * gain;
+      }
+    }
+
+    var peak = 0.0;
+    for (final v in buf) {
+      if (v.abs() > peak) peak = v.abs();
+    }
+    final scale = peak > 0.95 ? 0.95 / peak : 1.0;
+
     final data = ByteData(44 + n * 2);
     void str(int o, String s) {
       for (var i = 0; i < s.length; i++) {
@@ -142,7 +181,7 @@ class _Fanfare {
     str(36, 'data');
     data.setUint32(40, n * 2, Endian.little);
     for (var k = 0; k < n; k++) {
-      final v = (buf[k] * 32767).clamp(-32767.0, 32767.0).toInt();
+      final v = (buf[k] * scale * 32767).clamp(-32767.0, 32767.0).toInt();
       data.setInt16(44 + k * 2, v, Endian.little);
     }
     return data.buffer.asUint8List();
@@ -150,19 +189,7 @@ class _Fanfare {
 
   static Future<void> play() async {
     try {
-      _b ??= _wav([
-        [523.25, .22, 0],
-        [659.25, .22, .14],
-        [783.99, .22, .28],
-        [1046.5, .5, .42],
-        [523.25, 1.3, .95],
-        [659.25, 1.3, .95],
-        [783.99, 1.3, .95],
-        [1046.5, 1.3, .95],
-        [1568.0, .35, 1.5],
-        [2093.0, .35, 1.75],
-        [1568.0, .6, 2.0],
-      ]);
+      _b ??= _build();
       await _pl.play(BytesSource(_b!));
     } catch (_) {}
   }
