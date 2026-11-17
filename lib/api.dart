@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String baseUrl = 'http://127.0.0.1:8080';
+const String baseUrl = 'https://zingapp.alwaysdata.net';
 
 class Subject {
   final String key, name, icon;
