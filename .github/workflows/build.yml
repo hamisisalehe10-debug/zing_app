@@ -27,6 +27,7 @@ jobs:
         run: |
           echo "$KS_B64" | base64 -d > android/app/zing-release.jks
           python3 tools/sign.py
+          sh tools/nolint.sh
       - name: Make icon
         run: |
           sudo apt-get install -y librsvg2-bin
