@@ -166,12 +166,7 @@ class _TopState extends State<ZingTopBar> {
         child: Text(shortSubject(widget.subjectName), style: st),
       ),
       Row(children: [
-        ColorFiltered(
-          colorFilter: (m?.today ?? true)
-              ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-              : const ColorFilter.mode(Colors.grey, BlendMode.saturation),
-          child: flame,
-        ),
+(m?.today ?? true) ? flame : const Icon(Icons.local_fire_department, size: 30, color: Color(0xFFAFAFAF)),
         Text('${m?.streak ?? 0}',
             style: st.copyWith(color: (m?.today ?? true) ? const Color(0xFFFF9600) : const Color(0xFFAFAFAF))),
       ]),

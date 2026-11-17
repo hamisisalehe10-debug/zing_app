@@ -5,6 +5,7 @@ import 'api.dart';
 import 'gate.dart';
 import 'onboarding.dart';
 import 'svganim.dart';
+import 'bottombar.dart';
 import 'subject.dart';
 import 'zingword.dart';
 import 'widgets.dart';
@@ -187,6 +188,7 @@ class _DashState extends State<DashboardScreen> {
     } else {
       body = const Center(child: CircularProgressIndicator());
     }
-    return Scaffold(backgroundColor: Colors.white, body: SafeArea(child: body));
+    return Scaffold(
+      bottomNavigationBar: const ZingBottomBar(current: 0),backgroundColor: Colors.white, body: SafeArea(child: body));
   }
 }
