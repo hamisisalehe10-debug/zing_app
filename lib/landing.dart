@@ -4,6 +4,7 @@ import 'api.dart';
 import 'auth.dart';
 import 'gate.dart';
 import 'illustrations.dart';
+import 'svganim.dart';
 import 'widgets.dart';
 
 const _wave =
@@ -26,7 +27,7 @@ class LandingScreen extends StatelessWidget {
 
   Widget _cartoon(String asset) => _art(ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 320),
-      child: SvgPicture.asset(asset)));
+      child: AnimSvg(asset: asset)));
 
   Widget _block(String title, String text, List<Widget> extra) => _pad(Padding(
         padding: const EdgeInsets.only(top: 46),
@@ -88,7 +89,7 @@ class LandingScreen extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SvgPicture.asset('assets/friends.svg'),
+                      const AnimSvg(asset: 'assets/friends.svg', maxWidth: 560),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 10, 4, 20),
                         child: Text('The most fun way to learn school subjects!',
