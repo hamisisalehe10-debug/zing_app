@@ -4,6 +4,7 @@ import 'avatar.dart';
 import 'profile.dart';
 import 'topbar.dart';
 import 'zingword.dart';
+import 'unitdone.dart';
 
 class HomeHeader extends StatefulWidget {
   const HomeHeader({super.key});
@@ -40,7 +41,7 @@ class _HomeHeaderState extends State<HomeHeader> {
       width: MediaQuery.of(context).size.width,
       height: 66,
       child: Stack(alignment: Alignment.center, children: [
-        const ZingWord(),
+        GestureDetector(onLongPress: () => previewUnitComplete(context), child: const ZingWord()),
         Align(
           alignment: Alignment.centerLeft,
           child: GestureDetector(
