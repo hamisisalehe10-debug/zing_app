@@ -1,3 +1,4 @@
+import 'rewards.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'avatar.dart';
@@ -41,6 +42,7 @@ class _HomeHeaderState extends State<HomeHeader> {
       height: 66,
       child: Stack(alignment: Alignment.center, children: [
         const ZingWord(),
+        const RewardsButton(),
         Align(
           alignment: Alignment.centerLeft,
           child: GestureDetector(
