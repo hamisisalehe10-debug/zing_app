@@ -1,43 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 import 'avatar.dart';
 import 'bottombar.dart';
-
-const _teal = Color(0xFF08C49A);
-const _line = Color(0xFFE5E5E5);
-const _mute = Color(0xFF777777);
-
-TextStyle _f(double s, {FontWeight w = FontWeight.w700, Color c = const Color(0xFF3C3C3C)}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
-
-String _ago(int ts) {
-  final d = DateTime.now().millisecondsSinceEpoch ~/ 1000 - ts;
-  if (d < 60) return 'now';
-  if (d < 3600) return '${d ~/ 60}m';
-  if (d < 86400) return '${d ~/ 3600}h';
-  return '${d ~/ 86400}d';
-}
-
-Widget _avatar(String svg, double size) => Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFDDF4FF)),
-      child: ClipOval(
-        child: svg.isEmpty
-            ? const Icon(Icons.person, color: Color(0xFF1CB0F6))
-            : SvgPicture.string(svg, fit: BoxFit.cover, alignment: Alignment.topCenter),
-      ),
-    );
-
-Widget _stars(int n, double size) => Row(mainAxisSize: MainAxisSize.min, children: [
-      for (var k = 1; k <= 3; k++)
-        Icon(Icons.star_rounded, size: size, color: k <= n ? const Color(0xFFFFC800) : _line),
-    ]);
-
-Map<String, String> _avMap(dynamic v) =>
-    (v is Map ? v : {}).map((k, x) => MapEntry(k.toString(), x.toString()));
+import 'social.dart';
+import 'userprofile.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -46,15 +13,42 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedState extends State<FeedScreen> {
+  final sc = ScrollController();
+  Timer? timer;
   List<Map<String, dynamic>> posts = [];
   Map<String, String> av = {};
   bool loading = true, more = false, busyMore = false;
-  String err = '';
+  String err = '', tab = 'world';
+  int fresh = 0;
 
   @override
   void initState() {
     super.initState();
+    sc.addListener(() {
+      if (more && !busyMore && sc.hasClients && sc.position.pixels > sc.position.maxScrollExtent - 400) {
+        _load(append: true);
+      }
+    });
+    timer = Timer.periodic(const Duration(seconds: 30), (_) => _poll());
     _load();
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    sc.dispose();
+    super.dispose();
+  }
+
+  void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _poll() async {
+    if (!mounted || loading) return;
+    final after = posts.isEmpty ? 0 : posts.first['id'];
+    final d = await Api.get('/api/feed.php?a=new&after=$after&tab=$tab');
+    if (!mounted || d['error'] != null) return;
+    final n = (d['n'] as num?)?.toInt() ?? 0;
+    if (n != fresh) setState(() => fresh = n);
   }
 
   Future<void> _load({bool append = false, bool quiet = false}) async {
@@ -64,10 +58,14 @@ class _FeedState extends State<FeedScreen> {
       setState(() { loading = true; err = ''; });
     }
     final before = (append && posts.isNotEmpty) ? posts.last['id'] : 0;
-    final d = await Api.get('/api/feed.php?a=list&before=$before');
+    final d = await Api.get('/api/feed.php?a=list&tab=$tab&before=$before');
     if (!mounted) return;
     if (d['error'] != null) {
-      setState(() { loading = false; busyMore = false; err = d['error'].toString(); });
+      setState(() {
+        loading = false;
+        busyMore = false;
+        if (posts.isEmpty) err = d['error'].toString();
+      });
       return;
     }
     final rows = (d['posts'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -75,14 +73,21 @@ class _FeedState extends State<FeedScreen> {
       loading = false;
       busyMore = false;
       err = '';
-      av.addAll(_avMap(d['av']));
+      av.addAll(avMap(d['av']));
       more = rows.length >= 20;
       if (append) {
         posts.addAll(rows);
       } else {
         posts = rows;
+        fresh = 0;
       }
     });
+  }
+
+  void _setTab(String t) {
+    if (tab == t) return;
+    setState(() { tab = t; posts = []; fresh = 0; });
+    _load();
   }
 
   Future<void> _like(Map<String, dynamic> p) async {
@@ -101,17 +106,30 @@ class _FeedState extends State<FeedScreen> {
     }
   }
 
+  Future<void> _follow(Map<String, dynamic> p) async {
+    final uid = p['uid'];
+    setState(() { for (final x in posts) { if (x['uid'] == uid) x['fol'] = true; } });
+    final d = await Api.post('/api/feed.php?a=follow', {'id': uid});
+    if (!mounted) return;
+    final on = d['error'] == null && d['following'] == true;
+    setState(() { for (final x in posts) { if (x['uid'] == uid) x['fol'] = on; } });
+    if (d['error'] != null) _snack(d['error'].toString());
+  }
+
   Future<void> _menu(String v, Map<String, dynamic> p) async {
     final d = await Api.post('/api/feed.php?a=$v', {'id': p['id']});
     if (!mounted) return;
     if (d['error'] != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(d['error'].toString())));
+      _snack(d['error'].toString());
       return;
     }
     setState(() => posts.remove(p));
-    if (v == 'report') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Thanks. We will review this post.')));
-    }
+    if (v == 'report') _snack('Thanks. We will review this post.');
+  }
+
+  Future<void> _user(int uid) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => UserScreen(uid: uid)));
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _compose() async {
@@ -132,28 +150,50 @@ class _FeedState extends State<FeedScreen> {
     if (mounted) _load(quiet: true);
   }
 
+  void _top() {
+    if (sc.hasClients) sc.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    _load(quiet: true);
+  }
+
   Widget _card(Map<String, dynamic> p) {
+    final uid = (p['uid'] as num).toInt();
     final who = p['who'].toString();
     final liked = p['liked'] == true;
     final lesson = (p['lesson'] ?? '').toString();
     final body = (p['body'] ?? '').toString();
     final mine = p['mine'] == true;
+    final fol = p['fol'] == true;
+    final flag = flagOf((p['cc'] ?? '').toString());
+    final head = p['name'].toString() + (flag.isEmpty ? '' : '  ' + flag);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-      decoration: BoxDecoration(border: Border.all(color: _line, width: 2), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(border: Border.all(color: zLine, width: 2), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          ZAvatar(uid: (p['uid'] as num?)?.toInt() ?? 0, pv: (p['pv'] as num?)?.toInt() ?? 0, svg: av[who] ?? '', size: 42),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p['name'].toString(), style: _f(16, w: FontWeight.w900)),
-              Text(_ago((p['ts'] as num).toInt()), style: _f(12, c: _mute)),
-            ]),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _user(uid),
+              child: Row(children: [
+                ZAvatar(uid: uid, pv: (p['pv'] as num?)?.toInt() ?? 0, svg: av[who] ?? '', size: 42),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(head, style: zf(16, w: FontWeight.w900), overflow: TextOverflow.ellipsis),
+                    Text(ago((p['ts'] as num).toInt()), style: zf(12, c: zMute)),
+                  ]),
+                ),
+              ]),
+            ),
           ),
+          if (!mine && !fol)
+            TextButton(
+              onPressed: () => _follow(p),
+              child: Text('Follow', style: zf(14, w: FontWeight.w900, c: const Color(0xFF1CB0F6))),
+            ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_horiz, color: _mute),
+            icon: const Icon(Icons.more_horiz, color: zMute),
             onSelected: (v) => _menu(v, p),
             itemBuilder: (_) => [
               PopupMenuItem(value: mine ? 'delete' : 'report', child: Text(mine ? 'Delete' : 'Report')),
@@ -163,7 +203,7 @@ class _FeedState extends State<FeedScreen> {
         if (body.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 10, right: 8),
-            child: Text(body, style: _f(17, w: FontWeight.w600).copyWith(height: 1.35)),
+            child: Text(body, style: zf(17, w: FontWeight.w600).copyWith(height: 1.35)),
           ),
         if (lesson.isNotEmpty)
           Container(
@@ -171,15 +211,15 @@ class _FeedState extends State<FeedScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: const Color(0xFFE6FBF5), borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              const Icon(Icons.menu_book_rounded, color: _teal),
+              const Icon(Icons.menu_book_rounded, color: zTeal),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Finished a lesson', style: _f(12, c: _mute)),
-                  Text(lesson, style: _f(15, w: FontWeight.w900)),
+                  Text('Finished a lesson', style: zf(12, c: zMute)),
+                  Text(lesson, style: zf(15, w: FontWeight.w900)),
                 ]),
               ),
-              _stars((p['stars'] as num).toInt(), 20),
+              starsRow((p['stars'] as num).toInt(), 20),
             ]),
           ),
         const SizedBox(height: 6),
@@ -189,9 +229,9 @@ class _FeedState extends State<FeedScreen> {
             child: Padding(
               padding: const EdgeInsets.all(6),
               child: Row(children: [
-                Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? const Color(0xFFFF4B4B) : _mute, size: 24),
+                Icon(liked ? Icons.favorite : Icons.favorite_border, color: liked ? const Color(0xFFFF4B4B) : zMute, size: 24),
                 const SizedBox(width: 4),
-                Text('${p['likes']}', style: _f(14, w: FontWeight.w800, c: _mute)),
+                Text('${p['likes']}', style: zf(14, w: FontWeight.w800, c: zMute)),
               ]),
             ),
           ),
@@ -201,9 +241,9 @@ class _FeedState extends State<FeedScreen> {
             child: Padding(
               padding: const EdgeInsets.all(6),
               child: Row(children: [
-                const Icon(Icons.mode_comment_outlined, color: _mute, size: 22),
+                const Icon(Icons.mode_comment_outlined, color: zMute, size: 22),
                 const SizedBox(width: 4),
-                Text('${p['comments']}', style: _f(14, w: FontWeight.w800, c: _mute)),
+                Text('${p['comments']}', style: zf(14, w: FontWeight.w800, c: zMute)),
               ]),
             ),
           ),
@@ -212,40 +252,56 @@ class _FeedState extends State<FeedScreen> {
     );
   }
 
+  Widget _tabBtn(String t, String label) {
+    final on = tab == t;
+    return GestureDetector(
+      onTap: () => _setTab(t),
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? zTeal : Colors.white,
+          border: Border.all(color: on ? zTeal : zLine, width: 2),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(label, style: zf(14, w: FontWeight.w800, c: on ? Colors.white : zMute)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    Widget body;
+    Widget list;
     if (loading) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (err.isNotEmpty) {
-      body = Center(
+      list = const Center(child: CircularProgressIndicator());
+    } else if (err.isNotEmpty && posts.isEmpty) {
+      list = Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(err, textAlign: TextAlign.center, style: _f(16)),
+          Text(err, textAlign: TextAlign.center, style: zf(16)),
           const SizedBox(height: 12),
           ElevatedButton(onPressed: _load, child: const Text('Retry')),
         ]),
       );
     } else {
-      body = RefreshIndicator(
+      list = RefreshIndicator(
         onRefresh: () => _load(quiet: true),
         child: ListView(
+          controller: sc,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 90),
           children: [
             if (posts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(40),
-                child: Text('No posts yet.\nBe the first to share what you learned!',
-                    textAlign: TextAlign.center, style: _f(17, c: _mute)),
+                child: Text(
+                    tab == 'following'
+                        ? 'Follow learners to see their posts here.\nTap a name in the World tab.'
+                        : 'No posts yet.\nBe the first to share what you learned!',
+                    textAlign: TextAlign.center,
+                    style: zf(17, c: zMute)),
               ),
             for (final p in posts) _card(p),
-            if (more)
-              Center(
-                child: TextButton(
-                  onPressed: busyMore ? null : () => _load(append: true),
-                  child: Text(busyMore ? 'Loading...' : 'Load more'),
-                ),
-              ),
+            if (busyMore) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
           ],
         ),
       );
@@ -255,27 +311,60 @@ class _FeedState extends State<FeedScreen> {
       bottomNavigationBar: const ZingBottomBar(current: 1),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _compose,
-        backgroundColor: _teal,
+        backgroundColor: zTeal,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.edit_rounded),
-        label: Text('Post', style: _f(16, w: FontWeight.w900, c: Colors.white)),
+        label: Text('Post', style: zf(16, w: FontWeight.w900, c: Colors.white)),
       ),
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
             child: Row(children: [
-              const Icon(Icons.public_rounded, color: _teal, size: 34),
+              const Icon(Icons.public_rounded, color: zTeal, size: 34),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Zing World', style: _f(26, w: FontWeight.w900)),
-                  Text('Learn together. Share what you learned.', style: _f(13, c: _mute)),
+                  Text('Zing World', style: zf(26, w: FontWeight.w900)),
+                  Text('Learn together. Share what you learned.', style: zf(13, c: zMute)),
                 ]),
               ),
             ]),
           ),
-          Expanded(child: body),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(children: [_tabBtn('world', 'World'), _tabBtn('following', 'Following')]),
+          ),
+          Expanded(
+            child: Stack(children: [
+              list,
+              if (fresh > 0)
+                Positioned(
+                  top: 8,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: GestureDetector(
+                      onTap: _top,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1CB0F6),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 18),
+                          const SizedBox(width: 6),
+                          Text(fresh >= 99 ? '99+ new posts' : '$fresh new post${fresh == 1 ? '' : 's'}',
+                              style: zf(14, w: FontWeight.w900, c: Colors.white)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
         ]),
       ),
     );
@@ -330,7 +419,7 @@ class _ComposeState extends State<_Compose> {
       padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('New post', style: _f(22, w: FontWeight.w900)),
+          Text('New post', style: zf(22, w: FontWeight.w900)),
           const SizedBox(height: 10),
           TextField(
             controller: ctl,
@@ -343,7 +432,7 @@ class _ComposeState extends State<_Compose> {
             ),
           ),
           if (done.isNotEmpty) ...[
-            Text('Share a finished lesson (optional)', style: _f(14, c: _mute)),
+            Text('Share a finished lesson (optional)', style: zf(14, c: zMute)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final l in done)
@@ -355,7 +444,7 @@ class _ComposeState extends State<_Compose> {
             ]),
           ],
           if (err.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: _f(14, c: const Color(0xFFD33131)))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(err, style: zf(14, c: const Color(0xFFD33131)))),
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
@@ -363,12 +452,12 @@ class _ComposeState extends State<_Compose> {
             child: ElevatedButton(
               onPressed: busy ? null : _send,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _teal,
+                backgroundColor: zTeal,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: Text('POST', style: _f(16, w: FontWeight.w900, c: Colors.white)),
+              child: Text('POST', style: zf(16, w: FontWeight.w900, c: Colors.white)),
             ),
           ),
         ]),
@@ -412,7 +501,7 @@ class _CommentsState extends State<_Comments> {
     }
     setState(() {
       loading = false;
-      av.addAll(_avMap(d['av']));
+      av.addAll(avMap(d['av']));
       list = (d['comments'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
     });
   }
@@ -434,33 +523,35 @@ class _CommentsState extends State<_Comments> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('Comments', style: _f(20, w: FontWeight.w900)),
-      ),
+      Padding(padding: const EdgeInsets.all(16), child: Text('Comments', style: zf(20, w: FontWeight.w900))),
       Expanded(
         child: loading
             ? const Center(child: CircularProgressIndicator())
             : (list.isEmpty
-                ? Center(child: Text('No comments yet.', style: _f(16, c: _mute)))
+                ? Center(child: Text('No comments yet.', style: zf(16, c: zMute)))
                 : ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
                     for (final c in list)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          ZAvatar(uid: (c['uid'] as num?)?.toInt() ?? 0, pv: (c['pv'] as num?)?.toInt() ?? 0, svg: av[c['who'].toString()] ?? '', size: 36),
+                          ZAvatar(
+                              uid: (c['uid'] as num?)?.toInt() ?? 0,
+                              pv: (c['pv'] as num?)?.toInt() ?? 0,
+                              svg: av[c['who'].toString()] ?? '',
+                              size: 36),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${c['name']}  \u00b7  ${_ago((c['ts'] as num).toInt())}', style: _f(13, w: FontWeight.w800, c: _mute)),
-                              Text(c['body'].toString(), style: _f(16, w: FontWeight.w600)),
+                              Text('${c['name']}  \u00b7  ${ago((c['ts'] as num).toInt())}',
+                                  style: zf(13, w: FontWeight.w800, c: zMute)),
+                              Text(c['body'].toString(), style: zf(16, w: FontWeight.w600)),
                             ]),
                           ),
                         ]),
                       ),
                   ])),
       ),
-      if (err.isNotEmpty) Text(err, style: _f(13, c: const Color(0xFFD33131))),
+      if (err.isNotEmpty) Text(err, style: zf(13, c: const Color(0xFFD33131))),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
         child: Row(children: [
@@ -476,7 +567,7 @@ class _CommentsState extends State<_Comments> {
               ),
             ),
           ),
-          IconButton(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, color: _teal)),
+          IconButton(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, color: zTeal)),
         ]),
       ),
     ]);

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'api.dart';
 import 'avatar.dart';
 import 'topbar.dart';
+import 'social.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Me me;
@@ -17,6 +18,38 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileState extends State<ProfileScreen> {
   late int pv = widget.me.pv;
   bool busy = false;
+  int followers = 0, following = 0;
+  String cc = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _social();
+  }
+
+  Future<void> _social() async {
+    final d = await Api.get('/api/feed.php?a=user&id=${widget.me.id}');
+    if (!mounted || d['user'] is! Map) return;
+    final x = Map<String, dynamic>.from(d['user'] as Map);
+    setState(() {
+      followers = (x['followers'] as num?)?.toInt() ?? 0;
+      following = (x['following'] as num?)?.toInt() ?? 0;
+      cc = (x['cc'] ?? '').toString();
+    });
+  }
+
+  Future<void> _country() async {
+    final c = await pickCountry(context);
+    if (c == null) return;
+    final d = await Api.post('/api/feed.php?a=country', {'cc': c});
+    if (!mounted) return;
+    if (d['error'] == null) setState(() => cc = c);
+  }
+
+  Widget _count(int n, String t) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('$n', style: GoogleFonts.nunito(fontSize: 24, fontWeight: FontWeight.w900)),
+        Text(t, style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
+      ]);
 
   void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
@@ -164,8 +197,33 @@ class _ProfileState extends State<ProfileScreen> {
             Text('JOINED ${me.joined}',
                 style: GoogleFonts.nunito(
                     fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF999999))),
+            const SizedBox(height: 16),
+            Row(children: [
+              _count(following, 'Following'),
+              const SizedBox(width: 32),
+              _count(followers, 'Followers'),
+            ]),
+            const SizedBox(height: 14),
+            GestureDetector(
+              onTap: _country,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFE5E5E5), width: 2),
+                    borderRadius: BorderRadius.circular(16)),
+                child: Row(children: [
+                  Text(cc.isEmpty ? '\u{1F30D}' : flagOf(cc), style: const TextStyle(fontSize: 24)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(cc.isEmpty ? 'Choose your country' : (countries[cc] ?? cc),
+                        style: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+            ),
             const SizedBox(height: 20),
-            Text('Overview', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text('Overview\', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             Wrap(spacing: 12, runSpacing: 12, children: [
               _tile(context, const Icon(Icons.local_fire_department, color: Color(0xFFFF9600), size: 30), '${me.streak} days', 'Day streak'),

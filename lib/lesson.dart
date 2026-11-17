@@ -30,6 +30,7 @@ class _LessonState extends State<LessonScreen> {
   List<bool> good = [];
   String fb = '', fbHead = '', fbText = '';
   Map<String, dynamic> res = {};
+  bool shared = false;
 
   @override
   void initState() {
@@ -132,6 +133,16 @@ class _LessonState extends State<LessonScreen> {
       done = true;
       res = d['error'] != null ? {'gained': 0, 'stars': 0} : d;
     });
+  }
+
+  Future<void> _share() async {
+    final d = await Api.post('/api/feed.php?a=post', {'body': '', 'lesson_id': widget.lessonId});
+    if (!mounted) return;
+    if (d['error'] != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(d['error'].toString())));
+      return;
+    }
+    setState(() => shared = true);
   }
 
   void _goNext() {
@@ -283,6 +294,12 @@ class _LessonState extends State<LessonScreen> {
         const SizedBox(width: 16),
         _stat('$pct%', 'Correct', _green),
       ]),
+      const SizedBox(height: 20),
+      OutlinedButton.icon(
+        onPressed: shared ? null : _share,
+        icon: Icon(shared ? Icons.check_rounded : Icons.public_rounded),
+        label: Text(shared ? 'Shared to Zing World' : 'Share to Zing World'),
+      ),
     ]);
   }
 
