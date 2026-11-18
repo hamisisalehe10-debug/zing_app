@@ -2,10 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'gate.dart';
-import 'splash.dart';
 
-/// true: baada ya skrini hii, onyesha splash ya Zing. false: nenda moja kwa moja kwenye app.
-const bool kShowZingSplash = true;
 
 /// false = mandhari nyeupe (hakuna ukurasa mweusi). true = mandhari nyeusi.
 const bool kDark = false;
@@ -45,7 +42,7 @@ class _GovSplashState extends State<GovSplash>
     Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 500),
       pageBuilder: (_, __, ___) =>
-          kShowZingSplash ? const SplashScreen() : const Gate(),
+          const Gate(),
       transitionsBuilder: (_, a, __, child) =>
           FadeTransition(opacity: a, child: child),
     ));
