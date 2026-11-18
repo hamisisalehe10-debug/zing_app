@@ -7,6 +7,7 @@ import 'api.dart';
 import 'avatar.dart';
 import 'topbar.dart';
 import 'social.dart';
+import 'delete_account.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Me me;
@@ -233,6 +234,10 @@ class _ProfileState extends State<ProfileScreen> {
               _tile(context, const Icon(Icons.star_rounded, color: Color(0xFFFFC800), size: 30), '${me.stars}', 'Stars'),
               _tile(context, const Icon(Icons.menu_book_rounded, color: Color(0xFF1CB0F6), size: 28), '${me.subjects}', 'Subjects'),
             ]),
+            const SizedBox(height: 24),
+            const Divider(),
+            const Center(child: DeleteAccountButton()),
+            const SizedBox(height: 24),
           ]),
         ),
       ]),
