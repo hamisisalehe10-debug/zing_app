@@ -32,4 +32,5 @@ flutter:
   assets:
     - assets/
     - assets/partners/
+    - assets/gov/
     - assets/sounds/

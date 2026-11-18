@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:audioplayers/audioplayers.dart';
+// import 'package:audioplayers/audioplayers.dart';
 import 'package:lottie/lottie.dart';
 import 'gate.dart';
 
@@ -53,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen>
   static const _cues = <String, double>{
     'z': .59, 'i': .89, 'n': 1.19, 'g1': 1.49, 'g2': 2.2,
   };
-  final _snd = <String, AudioPlayer>{};
+  // removed sound: final _snd = <String, AudioPlayer>{};
   final _fired = <String>{};
 
   void _cue() {
@@ -71,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
     for (final k in _cues.keys) {
-      final p = AudioPlayer();
+      // removed sound: final p = AudioPlayer();
       _snd[k] = p;
       p.setSource(AssetSource('sounds/snd_$k.wav')).catchError((_) {});
     }

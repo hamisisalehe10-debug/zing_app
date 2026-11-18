@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'govsplash.dart';
 import 'splash.dart';
 
 Future<void> main() async {
@@ -21,6 +22,6 @@ class ZingApp extends StatelessWidget {
           colorSchemeSeed: const Color(0xFF08C49A),
           textTheme: GoogleFonts.nunitoTextTheme(),
         ),
-        home: const SplashScreen(),
+        home: const GovSplash(),
       );
 }
