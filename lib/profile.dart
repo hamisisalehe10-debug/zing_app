@@ -8,6 +8,7 @@ import 'avatar.dart';
 import 'topbar.dart';
 import 'social.dart';
 import 'delete_account.dart';
+import 'terms.dart';
 
 class ProfileScreen extends StatefulWidget {
   final Me me;
@@ -236,6 +237,7 @@ class _ProfileState extends State<ProfileScreen> {
             ]),
             const SizedBox(height: 24),
             const Divider(),
+            const Center(child: PrivacyPolicyButton()),
             const Center(child: DeleteAccountButton()),
             const SizedBox(height: 24),
           ]),
