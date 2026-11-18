@@ -77,7 +77,7 @@ class LandingScreen extends StatelessWidget {
             child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  SvgPicture.asset('assets/zingo-logo.svg', height: 38),
+                  SvgPicture.asset('assets/zingo-logo.svg', height: 46),
                   ZBtn('Get started',
                       small: true, onTap: () => _auth(context, 'signup')),
                 ]),

@@ -179,7 +179,7 @@ class _AuthState extends State<AuthScreen> {
                   children: [
                     Center(
                         child:
-                            SvgPicture.asset('assets/zingo-logo.svg', height: 44)),
+                            SvgPicture.asset('assets/zingo-logo.svg', height: 64)),
                     const SizedBox(height: 18),
                     Row(children: [
                       _tab('Create account', 'signup'),
