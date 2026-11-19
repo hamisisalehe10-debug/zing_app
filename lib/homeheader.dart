@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'avatar.dart';
 import 'books.dart';
+import 'lang.dart';
+import 'updater.dart';
 import 'inbox.dart';
 import 'profile.dart';
 import 'topbar.dart';
@@ -19,6 +21,8 @@ class _HomeHeaderState extends State<HomeHeader> {
   @override
   void initState() {
     super.initState();
+    Lang.load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => Updater.check(context));
     _load();
   }
 

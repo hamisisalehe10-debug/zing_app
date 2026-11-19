@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,7 +56,7 @@ class _TermsDialogState extends State<_TermsDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Welcome to Zing!',
+        title: Text(tr('Welcome to Zing!', 'Karibu Zing!'),
             style: GoogleFonts.nunito(fontWeight: FontWeight.w900, fontSize: 24)),
         content: SingleChildScrollView(
           child: Column(
@@ -63,22 +64,23 @@ class _TermsDialogState extends State<_TermsDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                  'Before you start, please read and accept the Zing Guidelines and our Privacy Policy.',
+                  tr('Before you start, please read and accept the Zing Guidelines and our Privacy Policy.', 'Kabla ya kuanza, tafadhali soma na ukubali Miongozo ya Zing na Sera yetu ya Faragha.'),
                   style: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w600)),
               const SizedBox(height: 14),
-              Text('Zing Guidelines',
+              Text(tr('Zing Guidelines', 'Miongozo ya Zing'),
                   style: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
-              _rule('Be kind and respectful to everyone.'),
-              _rule('No bullying, hate or inappropriate posts and photos.'),
-              _rule('Keep your personal details private. Never share your password.'),
-              _rule('Play fair. Do not cheat or misuse the app.'),
-              _rule('Tell us if something makes you feel unsafe.'),
-              _rule('If you are under 18, use Zing with a parent or guardian\'s permission.'),
+              _rule(tr('Be kind and respectful to everyone.', 'Kuwa mkarimu na mwenye heshima kwa kila mtu.')),
+              _rule(tr('No bullying, hate or inappropriate posts and photos.', 'Hakuna uonevu, chuki wala machapisho na picha zisizofaa.')),
+              _rule(tr('Keep your personal details private. Never share your password.', 'Weka taarifa zako binafsi siri. Usishiriki nenosiri lako kamwe.')),
+              _rule(tr('Play fair. Do not cheat or misuse the app.', 'Cheza kwa haki. Usidanganye wala kutumia vibaya programu.')),
+              _rule(tr('Tell us if something makes you feel unsafe.', 'Tuambie kama kuna kitu kinakufanya ujisikie huna usalama.')),
+              _rule(tr('If you are under 18, use Zing with a parent or guardian\'s permission.', 'Kama una chini ya miaka 18, tumia Zing kwa ruhusa ya mzazi au mlezi.')),
+              _rule(tr('In our app we have gathered pictures that suit student learning. They are not for spam or for the theft of materials.', 'Katika programu yetu tumekusanya picha zinazofaa kwa kujifunza kwa wanafunzi. Hazikusudiwa kwa spam wala wizi wa vifaa.')),
               TextButton.icon(
                 onPressed: openPrivacy,
                 icon: const Icon(Icons.open_in_new, size: 18, color: _green),
-                label: Text('Read the Privacy Policy',
+                label: Text(tr('Read the Privacy Policy', 'Soma Sera ya Faragha'),
                     style: GoogleFonts.nunito(
                         color: _green, fontWeight: FontWeight.w800, fontSize: 15)),
               ),
@@ -88,7 +90,7 @@ class _TermsDialogState extends State<_TermsDialog> {
                 activeColor: _green,
                 value: agree,
                 onChanged: (v) => setState(() => agree = v == true),
-                title: Text('I agree to the Zing Guidelines and Privacy Policy',
+                title: Text(tr('I agree to the Zing Guidelines and Privacy Policy', 'Nakubali Miongozo ya Zing na Sera ya Faragha'),
                     style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w800)),
               ),
             ],
@@ -104,7 +106,7 @@ class _TermsDialogState extends State<_TermsDialog> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              child: Text('Continue',
+              child: Text(tr('Continue', 'Endelea'),
                   style: GoogleFonts.nunito(fontWeight: FontWeight.w900, fontSize: 17)),
             ),
           ),

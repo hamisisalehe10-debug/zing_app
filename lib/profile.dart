@@ -1,3 +1,4 @@
+import 'settings.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -171,6 +172,7 @@ class _ProfileState extends State<ProfileScreen> {
               child: IconButton(
                   onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 32)),
             ),
+              SafeArea(child: Align(alignment: Alignment.topRight, child: IconButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())), icon: const Icon(Icons.settings_rounded, size: 30)))),
             Positioned(
               bottom: 12,
               left: 0,

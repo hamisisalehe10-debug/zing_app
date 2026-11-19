@@ -10,6 +10,7 @@ import 'bottombar.dart';
 import 'subject.dart';
 import 'zingword.dart';
 import 'homeheader.dart';
+import 'lang.dart';
 import 'heroslider.dart';
 import 'widgets.dart';
 
@@ -132,7 +133,7 @@ class _DashState extends State<DashboardScreen> {
             Lottie.asset('assets/streak.json',
                 width: 34, height: 34, errorBuilder: (c, e, s) => const SizedBox()),
             const SizedBox(width: 4),
-            Text('$streak day streak', style: zt(16, w: FontWeight.w900)),
+            Text(tr('$streak day streak', 'Mfululizo wa siku $streak'), style: zt(16, w: FontWeight.w900)),
           ]),
           const SizedBox(height: 14),
           Container(
