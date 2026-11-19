@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'notif.dart';
 import 'govsplash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadConfig();
   await Api.init();
+  await Notif.init();
   runApp(const ZingApp());
 }
 

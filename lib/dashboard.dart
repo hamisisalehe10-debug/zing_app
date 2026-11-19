@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 import 'api.dart';
+import 'notif.dart';
 import 'gate.dart';
 import 'onboarding.dart';
 import 'svganim.dart';
@@ -24,6 +25,7 @@ class _DashState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    Notif.start();
     _load();
   }
 

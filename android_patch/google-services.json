@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "412903878954",
+    "project_id": "zing-7525c",
+    "storage_bucket": "zing-7525c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:412903878954:android:d36b8ca8308b6d4601ee53",
+        "android_client_info": {
+          "package_name": "com.zing.zing_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2iX5OW3VxPIcPq2Ekul36bR0BWOx4q7c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

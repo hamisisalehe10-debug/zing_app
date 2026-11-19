@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'inbox.dart';
 import 'avatar.dart';
 import 'profile.dart';
 import 'topbar.dart';
@@ -41,6 +42,7 @@ class _HomeHeaderState extends State<HomeHeader> {
       height: 66,
       child: Stack(alignment: Alignment.center, children: [
         const ZingWord(),
+        const Align(alignment: Alignment.centerRight, child: NotifBell()),
         Align(
           alignment: Alignment.centerLeft,
           child: GestureDetector(
