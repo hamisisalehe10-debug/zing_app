@@ -10,6 +10,7 @@ import 'bottombar.dart';
 import 'subject.dart';
 import 'zingword.dart';
 import 'homeheader.dart';
+import 'heroslider.dart';
 import 'widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -125,10 +126,8 @@ class _DashState extends State<DashboardScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           const HomeHeader(),
           const SizedBox(height: 8),
-          Center(
-            child: Lottie.asset('assets/birdie.json',
-                height: 220, errorBuilder: (c, e, s) => const SizedBox(height: 220)),
-          ),
+          const HeroSlider(),
+          const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Lottie.asset('assets/streak.json',
                 width: 34, height: 34, errorBuilder: (c, e, s) => const SizedBox()),
