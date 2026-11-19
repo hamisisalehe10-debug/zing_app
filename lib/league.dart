@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
@@ -23,11 +24,19 @@ class _LeagueScreenState extends State<LeagueScreen> {
   Map<String, dynamic>? d;
   String? err;
   bool loading = true;
+  Timer? _t;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _t = Timer.periodic(const Duration(seconds: 20), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -137,7 +146,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
       return const Center(child: CircularProgressIndicator(color: _green));
     }
     final dd = d;
-    if (err != null || dd == null) {
+    if (dd == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

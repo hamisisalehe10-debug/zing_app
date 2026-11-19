@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'inbox.dart';
+import 'chat.dart';
 
 class Notif {
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
@@ -59,5 +60,6 @@ class Notif {
   static Future<void> refresh() async {
     final d = await Api.get('/api/notif.php?a=list');
     apply(d);
+    Chat.refreshUnread();
   }
 }
