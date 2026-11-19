@@ -3,17 +3,42 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'lang.dart';
 
+const _mime = 'application/vnd.android.package-archive';
+
 class Updater {
   static bool _shown = false;
+
+  // A finished download waits here; it installs the next time Zing starts.
+  static Future<bool> _pending(int mine) async {
+    final p = await SharedPreferences.getInstance();
+    final code = p.getInt('pend_code') ?? 0;
+    final path = p.getString('pend_path') ?? '';
+    if (code == 0) return false;
+    if (code <= mine || path.isEmpty || !File(path).existsSync()) {
+      await p.remove('pend_code');
+      await p.remove('pend_path');
+      try {
+        if (path.isNotEmpty) File(path).deleteSync();
+      } catch (_) {}
+      return false;
+    }
+    await OpenFilex.open(path, type: _mime);
+    return true;
+  }
 
   static Future<void> check(BuildContext context, {bool manual = false}) async {
     if (_shown && !manual) return;
     try {
       final info = await PackageInfo.fromPlatform();
       final mine = int.tryParse(info.buildNumber) ?? 0;
+      if (!manual && await _pending(mine)) {
+        _shown = true;
+        return;
+      }
       final d = await Api.get('/api/version.php');
       if (!context.mounted) return;
       final code = (d['code'] is num) ? (d['code'] as num).toInt() : 0;
@@ -21,7 +46,7 @@ class Updater {
         if (manual) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(tr('You have the latest version',
-                  'Una toleo jipya zaidi tayari'))));
+                  'Tayari una toleo jipya zaidi'))));
         }
         return;
       }
@@ -45,8 +70,15 @@ class _UpdDialog extends StatefulWidget {
 class _UpdState extends State<_UpdDialog> {
   double? p;
   String? err;
-  bool busy = false;
+  String? path;
+  bool busy = false, done = false;
   bool get force => widget.d['force'] == true;
+
+  Future<void> _install() async {
+    final r = await OpenFilex.open(path!, type: _mime);
+    if (r.type == ResultType.permissionDenied) throw 'perm';
+    if (r.type != ResultType.done) throw r.message;
+  }
 
   Future<void> _go() async {
     setState(() {
@@ -55,30 +87,39 @@ class _UpdState extends State<_UpdDialog> {
       p = 0;
     });
     try {
+      final code = (widget.d['code'] as num).toInt();
+      final pr = await SharedPreferences.getInstance();
       final dir = await getTemporaryDirectory();
-      final f = File('${dir.path}/zing-update.apk');
-      final c = HttpClient();
-      final req = await c.getUrl(Uri.parse(widget.d['url'].toString()));
-      final res = await req.close();
-      if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
-      final total = res.contentLength;
-      final sink = f.openWrite();
-      int got = 0;
-      await for (final chunk in res) {
-        sink.add(chunk);
-        got += chunk.length;
-        if (total > 0 && mounted) setState(() => p = got / total);
+      final f = File('${dir.path}/zing-update-$code.apk');
+      path = f.path;
+      if (!(pr.getInt('pend_code') == code && f.existsSync())) {
+        final c = HttpClient();
+        final req = await c.getUrl(Uri.parse(widget.d['url'].toString()));
+        final res = await req.close();
+        if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
+        final total = res.contentLength;
+        if (total <= 0 && mounted) setState(() => p = null);
+        final sink = f.openWrite();
+        int got = 0;
+        await for (final chunk in res) {
+          sink.add(chunk);
+          got += chunk.length;
+          if (total > 0 && mounted) setState(() => p = got / total);
+        }
+        await sink.close();
+        c.close();
+        await pr.setInt('pend_code', code);
+        await pr.setString('pend_path', f.path);
       }
-      await sink.close();
-      c.close();
-      final r = await OpenFilex.open(f.path,
-          type: 'application/vnd.android.package-archive');
-      if (r.type == ResultType.permissionDenied) {
-        throw 'perm';
-      } else if (r.type != ResultType.done) {
-        throw r.message;
+      if (force) {
+        await _install();
+        if (mounted) setState(() => busy = false);
+      } else if (mounted) {
+        setState(() {
+          busy = false;
+          done = true;
+        });
       }
-      if (mounted) setState(() => busy = false);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -89,6 +130,16 @@ class _UpdState extends State<_UpdDialog> {
             : tr('Download failed. Check your internet and try again.',
                 'Imeshindwa kupakua. Angalia intaneti ujaribu tena.');
       });
+    }
+  }
+
+  Future<void> _now() async {
+    try {
+      await _install();
+    } catch (_) {
+      if (mounted) {
+        setState(() => err = tr('Could not open the installer.', 'Imeshindwa kufungua kisakinishi.'));
+      }
     }
   }
 
@@ -103,13 +154,35 @@ class _UpdState extends State<_UpdDialog> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (name.isNotEmpty) Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
           if (notes.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(notes)),
-          if (busy) Padding(padding: const EdgeInsets.only(top: 16), child: LinearProgressIndicator(value: p)),
+          if (force && !busy && !done)
+            Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(tr('This update is required to keep using Zing.', 'Sasisho hili ni la lazima ili uendelee kutumia Zing.'),
+                    style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (busy) ...[
+            const SizedBox(height: 16),
+            LinearProgressIndicator(value: p),
+            if (p != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Center(child: Text('${(p! * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w800)))),
+          ],
+          if (done)
+            Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(tr('Download complete. The update will install when you restart Zing.',
+                    'Imepakuliwa. Sasisho litasakinishwa ukifungua Zing upya.'))),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: Colors.red))),
         ]),
         actions: [
-          if (!force && !busy)
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Later', 'Baadaye'))),
-          TextButton(onPressed: busy ? null : _go, child: Text(tr('Update', 'Sasisha'))),
+          if (done) ...[
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
+            TextButton(onPressed: _now, child: Text(tr('Install now', 'Sakinisha sasa'))),
+          ] else ...[
+            if (!force && !busy)
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Later', 'Baadaye'))),
+            TextButton(onPressed: busy ? null : _go, child: Text(tr('Update', 'Sasisha'))),
+          ],
         ],
       ),
     );
