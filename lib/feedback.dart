@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 import 'bottombar.dart';
+import 'admin.dart';
 
 const Color _teal = Color(0xFF08C49A);
 const Color _ink = Color(0xFF101F35);
@@ -23,6 +24,20 @@ class _FeedbackState extends State<FeedbackScreen> {
   final box = TextEditingController();
   bool sending = false;
   bool done = false;
+  bool isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAdmin();
+  }
+
+  Future<void> _checkAdmin() async {
+    try {
+      final d = await Api.get('/api/admin.php?a=me');
+      if (mounted && d['admin'] == true) setState(() => isAdmin = true);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -85,7 +100,16 @@ class _FeedbackState extends State<FeedbackScreen> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(20), children: [
-          Text('Feedback', style: _f(28, w: FontWeight.w900)),
+          Row(children: [
+          Expanded(child: Text('Feedback', style: _f(28, w: FontWeight.w900))),
+          if (isAdmin)
+            IconButton(
+                tooltip: 'Admin',
+                icon: const Icon(Icons.admin_panel_settings_rounded,
+                    color: _teal, size: 30),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const AdminScreen()))),
+        ]),
           const SizedBox(height: 4),
           Text('Tell us what to improve. We read every message.',
               style: _f(15, w: FontWeight.w600, c: _grey)),

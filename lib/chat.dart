@@ -312,6 +312,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatState extends State<ChatScreen> {
   final List<Map<String, dynamic>> msgs = [];
   Map<String, dynamic>? peer;
+  bool blocked = false;
   final box = TextEditingController();
   Timer? _t;
   int lastId = 0;
@@ -345,6 +346,7 @@ class _ChatState extends State<ChatScreen> {
       final fresh = _list(d['items']);
       setState(() {
         if (d['peer'] is Map) peer = Map<String, dynamic>.from(d['peer'] as Map);
+        blocked = d['blocked'] == true;
         for (final m in fresh) {
           final id = (m['id'] as num).toInt();
           if (id > lastId) lastId = id;
@@ -375,6 +377,10 @@ class _ChatState extends State<ChatScreen> {
   Future<void> _send({String kind = 'text'}) async {
     final text = box.text.trim();
     if (kind == 'text' && text.isEmpty) return;
+    if (blocked) {
+      _toast('Unblock this person to message them.');
+      return;
+    }
     final now = DateTime.now();
     final m = <String, dynamic>{
       'id': -now.millisecondsSinceEpoch,
@@ -414,6 +420,53 @@ class _ChatState extends State<ChatScreen> {
     if (d['ok'] == true) _poll();
   }
 
+  void _toast(String t) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(t, style: _f(14, c: Colors.white))));
+  }
+
+  Future<void> _toggleBlock() async {
+    final d = await Api.post('/api/chat.php',
+        {'a': blocked ? 'unblock' : 'block', 'to': widget.uid});
+    if (!mounted) return;
+    if (d['ok'] == true) {
+      setState(() => blocked = d['blocked'] == true);
+      Chat.refreshUnread();
+      _toast(blocked ? 'Blocked.' : 'Unblocked.');
+    } else {
+      _toast((d['error'] ?? 'Try again.').toString());
+    }
+  }
+
+  Future<void> _report(Map<String, dynamic>? m) async {
+    const reasons = ['Spam', 'Bullying or abuse', 'Inappropriate content', 'Other'];
+    final r = await showModalBottomSheet<String>(
+        context: context,
+        builder: (c) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Report', style: _f(18, w: FontWeight.w900))),
+          for (final x in reasons)
+            ListTile(
+                title: Text(x, style: _f(16)),
+                onTap: () => Navigator.pop(c, x)),
+        ])));
+    if (r == null) return;
+    final id = m == null ? 0 : (m['id'] as num).toInt();
+    final d = await Api.post('/api/chat.php', {
+      'a': 'report',
+      'to': widget.uid,
+      'msg': id > 0 ? id : 0,
+      'reason': r
+    });
+    if (!mounted) return;
+    _toast(d['ok'] == true
+        ? 'Thanks, we will review it.'
+        : (d['error'] ?? 'Not sent. Try again.').toString());
+  }
+
   Widget _bubble(Map<String, dynamic> m) {
     final mine = m['mine'] == true;
     final streak = m['kind'] == 'streak';
@@ -425,6 +478,7 @@ class _ChatState extends State<ChatScreen> {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: GestureDetector(
         onTap: failed ? () => _deliver(m) : null,
+        onLongPress: mine ? null : () => _report(m),
         child: Container(
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .75),
           margin: const EdgeInsets.symmetric(vertical: 3),
@@ -478,6 +532,22 @@ class _ChatState extends State<ChatScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: _ink),
         titleSpacing: 0,
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'block') {
+                _toggleBlock();
+              } else {
+                _report(null);
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'report', child: Text('Report')),
+              PopupMenuItem(
+                  value: 'block', child: Text(blocked ? 'Unblock' : 'Block')),
+            ],
+          ),
+        ],
         title: Row(children: [
           _Av(
               uid: widget.uid,
