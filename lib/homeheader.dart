@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
-import 'inbox.dart';
 import 'avatar.dart';
+import 'books.dart';
+import 'inbox.dart';
 import 'profile.dart';
 import 'topbar.dart';
 import 'zingword.dart';
@@ -30,7 +31,8 @@ class _HomeHeaderState extends State<HomeHeader> {
   Future<void> _open() async {
     final m = me;
     if (m == null) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileScreen(me: m)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ProfileScreen(me: m)));
     if (mounted) _load();
   }
 
@@ -39,17 +41,24 @@ class _HomeHeaderState extends State<HomeHeader> {
     final m = me;
     return SizedBox(
       width: MediaQuery.of(context).size.width,
-      height: 66,
-      child: Stack(alignment: Alignment.center, children: [
-        const ZingWord(),
-        const Align(alignment: Alignment.centerRight, child: NotifBell()),
+      height: 116,
+      child: Stack(children: [
+        const Align(
+            alignment: Alignment.topCenter,
+            child: Padding(padding: EdgeInsets.only(top: 6), child: ZingWord())),
         Align(
-          alignment: Alignment.centerLeft,
-          child: GestureDetector(
-            onTap: _open,
-            child: ZAvatar(uid: m?.id ?? 0, pv: m?.pv ?? 0, svg: m?.avatar ?? '', size: 46),
-          ),
+          alignment: Alignment.topLeft,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            GestureDetector(
+              onTap: _open,
+              child: ZAvatar(
+                  uid: m?.id ?? 0, pv: m?.pv ?? 0, svg: m?.avatar ?? '', size: 46),
+            ),
+            const SizedBox(height: 8),
+            const BooksButton(),
+          ]),
         ),
+        const Align(alignment: Alignment.topRight, child: NotifBell()),
       ]),
     );
   }
