@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'bottombar.dart';
 import 'lang.dart';
@@ -21,6 +22,35 @@ TextStyle _t(double s,
 
 String _s(dynamic x) => (x ?? '').toString();
 List<Map> _l(dynamic v) => v is List ? v.whereType<Map>().toList() : <Map>[];
+
+Future<void> _open(BuildContext c, String url) async {
+  if (url.isEmpty) return;
+  var ok = false;
+  try {
+    ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+  if (!ok && c.mounted) {
+    Clipboard.setData(ClipboardData(text: url));
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(
+        content: Text(tr('Link copied: ', 'Kiungo kimenakiliwa: ') + url)));
+  }
+}
+
+String _when(dynamic ts) {
+  final t = int.tryParse(_s(ts)) ?? 0;
+  if (t == 0) return '';
+  final d = DateTime.fromMillisecondsSinceEpoch(t * 1000);
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day)
+      .difference(DateTime(d.year, d.month, d.day))
+      .inDays;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final hm = '${two(d.hour)}:${two(d.minute)}';
+  if (days <= 0) return tr('Today', 'Leo') + ' · $hm';
+  if (days == 1) return tr('Yesterday', 'Jana') + ' · $hm';
+  if (days < 7) return tr('$days days ago', 'Siku $days zilizopita');
+  return '${d.day}/${d.month}/${d.year}';
+}
 
 IconData _icon(String k) {
   switch (k) {
@@ -88,6 +118,10 @@ class _Msg {
         data = null;
 }
 
+class _Hist {
+  static final Set<String> deleted = {};
+}
+
 class ZaScreen extends StatefulWidget {
   const ZaScreen({super.key});
   @override
@@ -99,8 +133,17 @@ class _ZaState extends State<ZaScreen> {
   final sc = ScrollController();
   final List<_Msg> msgs = [];
   bool busy = false;
+  bool loading = false;
   int step = 0;
+  String? chatId;
+  String name = '';
   Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _hello();
+  }
 
   @override
   void dispose() {
@@ -108,6 +151,15 @@ class _ZaState extends State<ZaScreen> {
     ctl.dispose();
     sc.dispose();
     super.dispose();
+  }
+
+  Future<void> _hello() async {
+    try {
+      final d = await Api.post('/api/za.php', {'a': 'list'});
+      if (!mounted) return;
+      final n = _s(d['name']);
+      if (n.isNotEmpty) setState(() => name = n);
+    } catch (_) {}
   }
 
   void _toEnd({GlobalKey? to}) {
@@ -127,9 +179,66 @@ class _ZaState extends State<ZaScreen> {
     });
   }
 
+  void _newChat() {
+    if (busy) return;
+    _timer?.cancel();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      msgs.clear();
+      chatId = null;
+      loading = false;
+    });
+  }
+
+  Future<void> _openHistory() async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
+    final r = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+            builder: (_) => _HistoryScreen(currentId: chatId)));
+    if (!mounted) return;
+    if (chatId != null && _Hist.deleted.contains(chatId)) _newChat();
+    _Hist.deleted.clear();
+    if (r != null && r.isNotEmpty) await _load(r);
+  }
+
+  Future<void> _load(String id) async {
+    setState(() => loading = true);
+    Map d;
+    try {
+      d = await Api.post('/api/za.php', {'a': 'load', 'id': id});
+    } catch (_) {
+      d = {};
+    }
+    if (!mounted) return;
+    if (d['ok'] != true) {
+      setState(() => loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Could not open that chat.',
+              'Imeshindwa kufungua mazungumzo hayo.'))));
+      return;
+    }
+    final list = <_Msg>[];
+    for (final m in _l(d['messages'])) {
+      if (_s(m['role']) == 'me') {
+        list.add(_Msg.me(_s(m['text'])));
+      } else if (m['data'] is Map) {
+        list.add(_Msg.answer(m['data'] as Map));
+      }
+    }
+    setState(() {
+      msgs
+        ..clear()
+        ..addAll(list);
+      chatId = id;
+      loading = false;
+    });
+    _toEnd();
+  }
+
   Future<void> _ask([String? preset]) async {
     final q = (preset ?? ctl.text).trim();
-    if (q.length < 2 || busy) return;
+    if (q.length < 2 || busy || loading) return;
     ctl.clear();
     FocusScope.of(context).unfocus();
     setState(() {
@@ -144,7 +253,8 @@ class _ZaState extends State<ZaScreen> {
     });
     Map d;
     try {
-      d = await Api.post('/api/za.php', {'q': q});
+      d = await Api.post(
+          '/api/za.php', {'a': 'ask', 'q': q, 'chat_id': chatId ?? ''});
     } catch (_) {
       d = {};
     }
@@ -152,6 +262,10 @@ class _ZaState extends State<ZaScreen> {
     if (!mounted) return;
     _Msg m;
     if (d['ok'] == true) {
+      final cid = _s(d['chat_id']);
+      if (cid.isNotEmpty) chatId = cid;
+      final n = _s(d['name']);
+      if (n.isNotEmpty) name = n;
       m = _Msg.answer(d);
     } else {
       final e = _s(d['error']);
@@ -168,7 +282,7 @@ class _ZaState extends State<ZaScreen> {
   }
 
   Widget _header() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 10, 4, 8),
         child: Row(children: [
           Container(
             width: 42,
@@ -186,11 +300,16 @@ class _ZaState extends State<ZaScreen> {
             Text(tr('Zing AI helper', 'Msaidizi wa Zing AI'),
                 style: _t(13, c: _grey)),
           ])),
-          if (msgs.isNotEmpty)
-            IconButton(
-                tooltip: tr('New chat', 'Mazungumzo mapya'),
-                onPressed: busy ? null : () => setState(() => msgs.clear()),
-                icon: const Icon(Icons.refresh_rounded, color: _grey)),
+          IconButton(
+              tooltip: tr('History', 'Historia'),
+              onPressed: busy ? null : _openHistory,
+              icon: Icon(Icons.history_rounded,
+                  size: 28, color: busy ? _line : _navy)),
+          IconButton(
+              tooltip: tr('New chat', 'Mazungumzo mapya'),
+              onPressed: busy ? null : _newChat,
+              icon: Icon(Icons.add_comment_rounded,
+                  size: 26, color: busy ? _line : _purple)),
         ]),
       );
 
@@ -215,12 +334,18 @@ class _ZaState extends State<ZaScreen> {
                 color: _purple, size: 46),
           )),
           const SizedBox(height: 18),
-          Text(tr('Ask me about your lessons', 'Niulize kuhusu masomo yako'),
-              textAlign: TextAlign.center, style: _t(22, w: FontWeight.w900)),
+          Text(
+              name.isEmpty
+                  ? tr('Ask me about your lessons',
+                      'Niulize kuhusu masomo yako')
+                  : tr('Hi $name, ask me about your lessons',
+                      'Habari $name, niulize kuhusu masomo yako'),
+              textAlign: TextAlign.center,
+              style: _t(22, w: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(
-              tr('I search your Zing lessons first, then Wikipedia and the web. You can ask in English or Kiswahili.',
-                  'Natafuta kwanza kwenye masomo yako ya Zing, kisha Wikipedia na mtandao. Unaweza kuuliza kwa Kiingereza au Kiswahili.'),
+              tr('I search your Zing lessons first, then Wikipedia and DuckDuckGo. You can ask in English or Kiswahili.',
+                  'Natafuta kwanza kwenye masomo yako ya Zing, kisha Wikipedia na DuckDuckGo. Unaweza kuuliza kwa Kiingereza au Kiswahili.'),
               textAlign: TextAlign.center,
               style: _t(14.5, c: _grey, h: 1.4)),
           const SizedBox(height: 22),
@@ -250,7 +375,8 @@ class _ZaState extends State<ZaScreen> {
     final steps = [
       tr('Understanding your question…', 'Naelewa swali lako…'),
       tr('Searching Zing lessons…', 'Natafuta kwenye masomo ya Zing…'),
-      tr('Reading Wikipedia…', 'Nasoma Wikipedia…'),
+      tr('Reading Wikipedia and DuckDuckGo…',
+          'Nasoma Wikipedia na DuckDuckGo…'),
       tr('Finding pictures…', 'Natafuta picha…'),
       tr('Writing your answer…', 'Naandika jibu lako…'),
     ];
@@ -323,7 +449,7 @@ class _ZaState extends State<ZaScreen> {
             Expanded(
               child: TextField(
                 controller: ctl,
-                enabled: !busy,
+                enabled: !busy && !loading,
                 minLines: 1,
                 maxLines: 3,
                 maxLength: 300,
@@ -346,12 +472,14 @@ class _ZaState extends State<ZaScreen> {
             ),
             const SizedBox(width: 8),
             GestureDetector(
-              onTap: busy ? null : () => _ask(),
+              onTap: (busy || loading) ? null : () => _ask(),
               child: Container(
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                    color: busy ? const Color(0xFFD9C3F3) : _purple,
+                    color: (busy || loading)
+                        ? const Color(0xFFD9C3F3)
+                        : _purple,
                     shape: BoxShape.circle),
                 child: const Icon(Icons.arrow_upward_rounded,
                     color: Colors.white, size: 26),
@@ -388,18 +516,197 @@ class _ZaState extends State<ZaScreen> {
         child: Column(children: [
           _header(),
           Expanded(
-              child: msgs.isEmpty && !busy
-                  ? _empty()
-                  : ListView(
-                      controller: sc,
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
-                      children: items)),
+              child: loading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: _purple))
+                  : (msgs.isEmpty && !busy
+                      ? _empty()
+                      : ListView(
+                          controller: sc,
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+                          children: items))),
           _input(),
         ]),
       ),
       bottomNavigationBar: kb ? null : const ZingBottomBar(current: 4),
     );
   }
+}
+
+// ---------- history screen ----------
+class _HistoryScreen extends StatefulWidget {
+  final String? currentId;
+  const _HistoryScreen({this.currentId});
+  @override
+  State<_HistoryScreen> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_HistoryScreen> {
+  List<Map> chats = [];
+  bool loading = true;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      failed = false;
+    });
+    Map d;
+    try {
+      d = await Api.post('/api/za.php', {'a': 'list'});
+    } catch (_) {
+      d = {};
+    }
+    if (!mounted) return;
+    if (d['ok'] != true) {
+      setState(() {
+        loading = false;
+        failed = true;
+      });
+      return;
+    }
+    setState(() {
+      chats = _l(d['chats']);
+      loading = false;
+    });
+  }
+
+  Future<bool> _confirm(String title, String body) async {
+    final r = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+              title: Text(title, style: _t(18, w: FontWeight.w900)),
+              content: Text(body, style: _t(14.5)),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: Text(tr('Cancel', 'Ghairi'))),
+                TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(tr('Delete', 'Futa'),
+                        style: const TextStyle(color: Color(0xFFE5484D)))),
+              ],
+            ));
+    return r == true;
+  }
+
+  Future<void> _delete(Map ch) async {
+    final id = _s(ch['id']);
+    final ok = await _confirm(
+        tr('Delete this chat?', 'Futa mazungumzo haya?'),
+        tr('It will be removed from your history.',
+            'Yataondolewa kwenye historia yako.'));
+    if (!ok) return;
+    try {
+      await Api.post('/api/za.php', {'a': 'delete', 'id': id});
+    } catch (_) {}
+    _Hist.deleted.add(id);
+    if (mounted) setState(() => chats.removeWhere((c) => _s(c['id']) == id));
+  }
+
+  Future<void> _clearAll() async {
+    if (chats.isEmpty) return;
+    final ok = await _confirm(
+        tr('Delete all history?', 'Futa historia yote?'),
+        tr('All your ZA chats will be removed.',
+            'Mazungumzo yako yote ya ZA yataondolewa.'));
+    if (!ok) return;
+    try {
+      await Api.post('/api/za.php', {'a': 'clear'});
+    } catch (_) {}
+    for (final c in chats) {
+      _Hist.deleted.add(_s(c['id']));
+    }
+    if (mounted) setState(() => chats = []);
+  }
+
+  Widget _body() {
+    if (loading) {
+      return const Center(child: CircularProgressIndicator(color: _purple));
+    }
+    if (failed) {
+      return Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(tr('Could not load history.', 'Imeshindwa kupakia historia.'),
+            style: _t(15)),
+        TextButton(onPressed: _load, child: Text(tr('Try again', 'Jaribu tena'))),
+      ]));
+    }
+    if (chats.isEmpty) {
+      return Center(
+          child: Padding(
+              padding: const EdgeInsets.all(30),
+              child: Text(
+                  tr('No chats yet. Ask ZA something and it will show up here.',
+                      'Bado hakuna mazungumzo. Muulize ZA kitu nayo itaonekana hapa.'),
+                  textAlign: TextAlign.center,
+                  style: _t(15, c: _grey, h: 1.4))));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(14),
+      itemCount: chats.length,
+      itemBuilder: (ctx, i) {
+        final c = chats[i];
+        final cur = _s(c['id']) == widget.currentId;
+        return GestureDetector(
+          onTap: () => Navigator.of(ctx).pop(_s(c['id'])),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            decoration: BoxDecoration(
+                color: cur ? const Color(0xFFF3E9FD) : Colors.white,
+                border: Border.all(color: cur ? _purple : _line, width: 2),
+                borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              const Icon(Icons.chat_bubble_outline_rounded,
+                  color: _purple, size: 22),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(_s(c['title']),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _t(15, w: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(_when(c['ts']), style: _t(12, c: _grey)),
+                  ])),
+              IconButton(
+                  onPressed: () => _delete(c),
+                  icon: const Icon(Icons.delete_outline_rounded,
+                      color: _grey, size: 22)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: _navy),
+          title: Text(tr('History', 'Historia'),
+              style: _t(20, w: FontWeight.w900)),
+          actions: [
+            IconButton(
+                tooltip: tr('Delete all', 'Futa zote'),
+                onPressed: _clearAll,
+                icon: const Icon(Icons.delete_sweep_rounded)),
+          ],
+        ),
+        body: _body(),
+      );
 }
 
 // ---------- one answer ----------
@@ -425,9 +732,7 @@ class _Answer extends StatelessWidget {
     if (lesson.isNotEmpty && sub.isNotEmpty) {
       _openLesson(c, sub, lesson);
     } else if (url.isNotEmpty) {
-      Clipboard.setData(ClipboardData(text: url));
-      ScaffoldMessenger.of(c).showSnackBar(SnackBar(
-          content: Text(tr('Link copied: ', 'Kiungo kimenakiliwa: ') + url)));
+      _open(c, url);
     }
   }
 
@@ -449,8 +754,7 @@ class _Answer extends StatelessWidget {
       Row(children: [
         Icon(_icon(k), size: 18, color: _color(k)),
         const SizedBox(width: 6),
-        Text(_label(k),
-            style: _t(12.5, w: FontWeight.w800, c: _color(k))),
+        Text(_label(k), style: _t(12.5, w: FontWeight.w800, c: _color(k))),
       ]),
       const SizedBox(height: 8),
       Text(_s(p['text']), style: _t(15.5, h: 1.45)),
@@ -565,7 +869,8 @@ class _Answer extends StatelessWidget {
   }
 
   Widget _lessons(BuildContext c) {
-    final ls = _l(d['lessons']).where((l) => _s(l['subject']).isNotEmpty).toList();
+    final ls =
+        _l(d['lessons']).where((l) => _s(l['subject']).isNotEmpty).toList();
     if (ls.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -602,14 +907,75 @@ class _Answer extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis),
                       if (_s(l['subjectName']).isNotEmpty)
-                        Text(_s(l['subjectName']),
-                            style: _t(12, c: _grey)),
+                        Text(_s(l['subjectName']), style: _t(12, c: _grey)),
                     ])),
                 const Icon(Icons.chevron_right_rounded, color: _grey),
               ]),
             ),
           ),
       ]),
+    );
+  }
+
+  Widget _related(BuildContext c) {
+    final rs = _l(d['related']);
+    if (rs.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.search_rounded, size: 18, color: Color(0xFFE5484D)),
+          const SizedBox(width: 6),
+          Text(tr('More from DuckDuckGo', 'Zaidi kutoka DuckDuckGo'),
+              style: _t(13, w: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 6),
+        for (final r in rs)
+          GestureDetector(
+            onTap: () => _open(c, _s(r['url'])),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: _line, width: 2),
+                  borderRadius: BorderRadius.circular(14)),
+              child: Row(children: [
+                Expanded(
+                    child: Text(_s(r['text']),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: _t(14, h: 1.35))),
+                const SizedBox(width: 8),
+                const Icon(Icons.open_in_new_rounded, color: _grey, size: 20),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _ddgButton(BuildContext c) {
+    final u = _s(d['ddg_link']);
+    if (u.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => _open(c, u),
+          icon: const Icon(Icons.search_rounded,
+              size: 20, color: Color(0xFFE5484D)),
+          label: Text(
+              tr('Search more on DuckDuckGo', 'Tafuta zaidi kwenye DuckDuckGo'),
+              style: _t(14.5, w: FontWeight.w800)),
+          style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: _line, width: 2),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14))),
+        ),
+      ),
     );
   }
 
@@ -652,7 +1018,8 @@ class _Answer extends StatelessWidget {
   Widget _trace(BuildContext c) {
     final tr0 = d['trace'];
     if (tr0 is! List || tr0.isEmpty) return const SizedBox.shrink();
-    final ms = d['ms'] is num ? ((d['ms'] as num) / 1000).toStringAsFixed(1) : '';
+    final ms =
+        d['ms'] is num ? ((d['ms'] as num) / 1000).toStringAsFixed(1) : '';
     return Theme(
       data: Theme.of(c).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
@@ -675,8 +1042,7 @@ class _Answer extends StatelessWidget {
                               size: 15, color: Color(0xFF08C49A)),
                           const SizedBox(width: 6),
                           Expanded(
-                              child:
-                                  Text(_s(x), style: _t(12.5, c: _grey))),
+                              child: Text(_s(x), style: _t(12.5, c: _grey))),
                         ]))),
         ],
       ),
@@ -702,6 +1068,8 @@ class _Answer extends StatelessWidget {
       _diagram(context),
       _images(context),
       _lessons(context),
+      _related(context),
+      _ddgButton(context),
       _sources(context),
       _trace(context),
       const Divider(height: 18, color: _line),
@@ -804,14 +1172,11 @@ class _ViewerState extends State<_Viewer> {
                       style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           alignment: Alignment.centerLeft),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: page));
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                            content: Text(tr('Link copied', 'Kiungo kimenakiliwa'))));
-                      },
-                      icon: const Icon(Icons.link_rounded,
+                      onPressed: () => _open(context, page),
+                      icon: const Icon(Icons.open_in_new_rounded,
                           size: 18, color: Colors.white70),
-                      label: Text(tr('Copy source link', 'Nakili kiungo cha chanzo'),
+                      label: Text(
+                          tr('Open source page', 'Fungua ukurasa wa chanzo'),
                           style: _t(12.5, c: Colors.white70)),
                     ),
                 ]),
