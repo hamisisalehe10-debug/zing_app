@@ -7,6 +7,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  gpt_markdown: ^1.1.0
   flutter_svg: ^2.0.10
   flutter_tts: ^4.0.2
   flutter_math_fork: ^0.7.2

@@ -7,6 +7,7 @@ import 'api.dart';
 import 'bottombar.dart';
 import 'lang.dart';
 import 'lesson.dart';
+import 'package:gpt_markdown/gpt_markdown.dart';
 
 const Color _navy = Color(0xFF101F35);
 const Color _purple = Color(0xFFA560E8);
@@ -344,8 +345,8 @@ class _ZaState extends State<ZaScreen> {
               style: _t(22, w: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(
-              tr('I search your Zing lessons first, then Wikipedia and DuckDuckGo. You can ask in English or Kiswahili.',
-                  'Natafuta kwanza kwenye masomo yako ya Zing, kisha Wikipedia na DuckDuckGo. Unaweza kuuliza kwa Kiingereza au Kiswahili.'),
+              tr('Ask me about any school subject. You can ask in English or Kiswahili.',
+                  'Niulize kuhusu somo lolote la shule. Unaweza kuuliza kwa Kiingereza au Kiswahili.'),
               textAlign: TextAlign.center,
               style: _t(14.5, c: _grey, h: 1.4)),
           const SizedBox(height: 22),
@@ -375,8 +376,8 @@ class _ZaState extends State<ZaScreen> {
     final steps = [
       tr('Understanding your question…', 'Naelewa swali lako…'),
       tr('Searching Zing lessons…', 'Natafuta kwenye masomo ya Zing…'),
-      tr('Reading Wikipedia and DuckDuckGo…',
-          'Nasoma Wikipedia na DuckDuckGo…'),
+      tr('Thinking…',
+          'Ninafikiri…'),
       tr('Finding pictures…', 'Natafuta picha…'),
       tr('Writing your answer…', 'Naandika jibu lako…'),
     ];
@@ -1166,12 +1167,33 @@ class _Answer extends StatelessWidget {
             style: _t(17, w: FontWeight.w500, h: 1.65), children: spans)));
   }
 
+
+  Widget _aiBody(BuildContext c) {
+    final ps = _l(d['parts']);
+    final txt = ps.isEmpty ? '' : _s(ps.first['text']);
+    if (txt.trim().isEmpty) return _paragraph(c);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14, top: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GptMarkdown(
+          txt,
+          style: _t(16.5, w: FontWeight.w500, h: 1.6),
+          codeBuilder: (ctx, name, code, closed) =>
+              ZaCodeCard(name: name, code: code),
+        ),
+        const SizedBox(height: 4),
+        ZaAnswerActions(text: txt),
+        _pill(c),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final evidence = _l(d['evidence']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _images(context),
-      _paragraph(context),
+      _s(d['mode']) == 'ai' ? _aiBody(context) : _paragraph(context),
       if (_s(d['mode']) == 'ai' && evidence.isNotEmpty)
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -1299,5 +1321,111 @@ class _ViewerState extends State<_Viewer> {
         ),
       ]),
     );
+  }
+}
+
+
+class ZaCodeCard extends StatefulWidget {
+  final String name;
+  final String code;
+  const ZaCodeCard({super.key, required this.name, required this.code});
+  @override
+  State<ZaCodeCard> createState() => _ZaCodeCardState();
+}
+
+class _ZaCodeCardState extends State<ZaCodeCard> {
+  bool copied = false;
+  @override
+  Widget build(BuildContext context) {
+    final lang = widget.name.trim().isEmpty ? 'code' : widget.name.trim();
+    const soft = Color(0xFFB9B9D0);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+          color: const Color(0xFF1E1E2E),
+          borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          color: const Color(0xFF2A2A3C),
+          padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+          child: Row(children: [
+            Expanded(
+                child: Text(lang,
+                    style: const TextStyle(
+                        color: soft,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700))),
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: widget.code));
+                if (!mounted) return;
+                setState(() => copied = true);
+                await Future.delayed(const Duration(seconds: 2));
+                if (mounted) setState(() => copied = false);
+              },
+              icon: Icon(copied ? Icons.check_rounded : Icons.copy_rounded,
+                  size: 18,
+                  color: copied ? const Color(0xFF58D68D) : soft),
+              label: Text(copied ? 'Copied' : 'Copy',
+                  style: TextStyle(
+                      color: copied ? const Color(0xFF58D68D) : soft,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(14),
+          child: SelectableText(widget.code.trimRight(),
+              style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: Color(0xFFE6E6F0))),
+        ),
+      ]),
+    );
+  }
+}
+
+
+class ZaAnswerActions extends StatefulWidget {
+  final String text;
+  const ZaAnswerActions({super.key, required this.text});
+  @override
+  State<ZaAnswerActions> createState() => _ZaAnswerActionsState();
+}
+
+class _ZaAnswerActionsState extends State<ZaAnswerActions> {
+  bool copied = false;
+  int vote = 0;
+  @override
+  Widget build(BuildContext context) {
+    const grey = Color(0xFF6B6B80);
+    const green = Color(0xFF2E9E5B);
+    const purple = Color(0xFF9B5DE5);
+    Widget btn(IconData i, Color c, VoidCallback f) => IconButton(
+        onPressed: f,
+        icon: Icon(i, size: 20, color: c),
+        visualDensity: VisualDensity.compact,
+        splashRadius: 20);
+    return Row(children: [
+      btn(copied ? Icons.check_rounded : Icons.copy_rounded,
+          copied ? green : grey, () async {
+        await Clipboard.setData(ClipboardData(text: widget.text));
+        if (!mounted) return;
+        setState(() => copied = true);
+        await Future.delayed(const Duration(seconds: 2));
+        if (mounted) setState(() => copied = false);
+      }),
+      btn(vote == 1 ? Icons.thumb_up_alt_rounded : Icons.thumb_up_off_alt,
+          vote == 1 ? purple : grey,
+          () => setState(() => vote = vote == 1 ? 0 : 1)),
+      btn(vote == -1 ? Icons.thumb_down_alt_rounded : Icons.thumb_down_off_alt,
+          vote == -1 ? purple : grey,
+          () => setState(() => vote = vote == -1 ? 0 : -1)),
+    ]);
   }
 }
