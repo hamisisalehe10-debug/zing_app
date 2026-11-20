@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'zingbanner.dart';
 import 'api.dart';
 import 'avatar.dart';
 import 'books.dart';
@@ -49,7 +50,7 @@ class _HomeHeaderState extends State<HomeHeader> {
       child: Stack(children: [
         const Align(
             alignment: Alignment.topCenter,
-            child: Padding(padding: EdgeInsets.only(top: 6), child: ZingWord())),
+            child: Padding(padding: EdgeInsets.only(top: 6), child: ZingBanner())),
         Align(
           alignment: Alignment.topLeft,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
