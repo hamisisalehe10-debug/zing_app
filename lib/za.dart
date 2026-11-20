@@ -1049,12 +1049,129 @@ class _Answer extends StatelessWidget {
     );
   }
 
+  String _short(String k) {
+    switch (k) {
+      case 'wiki':
+        return 'Wikipedia';
+      case 'zing':
+        return 'Zing';
+      case 'ddg':
+        return 'DuckDuckGo';
+      default:
+        return 'ZA';
+    }
+  }
+
+  void _sheet(BuildContext c) {
+    final ss = _l(d['sources']);
+    showModalBottomSheet<void>(
+      context: c,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            children: [
+              Text(tr('Sources', 'Vyanzo'),
+                  style: _t(18, w: FontWeight.w900)),
+              const SizedBox(height: 10),
+              for (final s in ss)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _srcTap(c, s);
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                        color: _color(_s(s['kind'])).withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      Icon(_icon(_s(s['kind'])),
+                          color: _color(_s(s['kind'])), size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(_s(s['name']),
+                              style: _t(14.5, w: FontWeight.w700),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis)),
+                      const Icon(Icons.chevron_right_rounded, color: _grey),
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(BuildContext c) {
+    final ss = _l(d['sources']);
+    if (ss.isEmpty) return const SizedBox.shrink();
+    Map first = ss.first;
+    for (final s in ss) {
+      if (_s(s['kind']) == 'wiki') {
+        first = s;
+        break;
+      }
+    }
+    final more = ss.length - 1;
+    final k = _s(first['kind']);
+    return GestureDetector(
+      onTap: () => _sheet(c),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+            color: const Color(0xFFE8F0FE),
+            borderRadius: BorderRadius.circular(16)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(_icon(k), size: 16, color: _color(k)),
+          const SizedBox(width: 5),
+          Text(_short(k), style: _t(13, w: FontWeight.w700)),
+          if (more > 0) Text('  +$more', style: _t(13, c: _grey)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _paragraph(BuildContext c) {
+    final segs = _l(d['segments']);
+    if (segs.isEmpty) {
+      return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final p in _l(d['parts'])) _partCard(p)]);
+    }
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < segs.length; i++) {
+      final hl = segs[i]['hl'] == true;
+      spans.add(TextSpan(
+          text: _s(segs[i]['text']) + ' ',
+          style: hl
+              ? const TextStyle(backgroundColor: Color(0xFFD3E3FD))
+              : null));
+    }
+    spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.middle, child: _pill(c)));
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 14, top: 4),
+        child: Text.rich(TextSpan(
+            style: _t(17, w: FontWeight.w500, h: 1.65), children: spans)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final parts = _l(d['parts']);
     final evidence = _l(d['evidence']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (final p in parts) _partCard(p),
+      _images(context),
+      _paragraph(context),
       if (_s(d['mode']) == 'ai' && evidence.isNotEmpty)
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -1066,11 +1183,9 @@ class _Answer extends StatelessWidget {
           ),
         ),
       _diagram(context),
-      _images(context),
       _lessons(context),
       _related(context),
       _ddgButton(context),
-      _sources(context),
       _trace(context),
       const Divider(height: 18, color: _line),
     ]);
