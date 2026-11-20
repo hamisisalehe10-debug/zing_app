@@ -8,6 +8,7 @@ import 'bottombar.dart';
 import 'lang.dart';
 import 'lesson.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'za_blocks.dart';
 
 const Color _navy = Color(0xFF101F35);
 const Color _purple = Color(0xFFA560E8);
@@ -1179,7 +1180,7 @@ class _Answer extends StatelessWidget {
           txt,
           style: _t(16.5, w: FontWeight.w500, h: 1.6),
           codeBuilder: (ctx, name, code, closed) =>
-              ZaCodeCard(name: name, code: code),
+              ZaBlock(name: name, code: code, fallback: ZaCodeCard(name: name, code: code)),
         ),
         const SizedBox(height: 4),
         ZaAnswerActions(text: txt),
