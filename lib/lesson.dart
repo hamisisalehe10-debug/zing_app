@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
+import 'speak.dart';
 import 'unitdone.dart';
 import 'mathtext.dart';
 
@@ -208,12 +209,25 @@ class _LessonState extends State<LessonScreen> {
     );
   }
 
+  String _spoken(Map<String, dynamic> s) {
+    final b = StringBuffer('${s['title'] ?? ''}. ${s['text'] ?? ''}');
+    final it = s['items'] is List ? s['items'] as List : const [];
+    for (final x in it) {
+      if (x is List && x.length >= 2) b.write(' ${x[0]}, ${x[1]}.');
+    }
+    return b.toString();
+  }
+
   Widget _infoView(Map<String, dynamic> s) {
     final items = s['items'] is List ? s['items'] as List : const [];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Center(child: _svg((s['svg'] ?? '').toString(), s['fg'] != null ? 230 : 200)),
       const SizedBox(height: 14),
-      MathText((s['title'] ?? '').toString(), style: _ts(26, w: FontWeight.w900)),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: MathText((s['title'] ?? '').toString(), style: _ts(26, w: FontWeight.w900))),
+        const SizedBox(width: 10),
+        SpeakButton(key: ValueKey('sp$i'), lessonId: widget.lessonId, index: i, text: _spoken(s)),
+      ]),
       const SizedBox(height: 8),
       MathText((s['text'] ?? '').toString(), style: _ts(18, w: FontWeight.w600).copyWith(height: 1.4)),
       for (var k = 0; k < items.length; k++)
