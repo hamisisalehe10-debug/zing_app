@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'chat.dart';
 import 'feed.dart';
-import 'feedback.dart';
+import 'za.dart';
 import 'league.dart';
 
 class ZingBottomBar extends StatelessWidget {
-  final int current; // 0 home, 1 feed, 2 leagues, 3 chat, 4 feedback
+  final int current; // 0 home, 1 feed, 2 leagues, 3 chat, 4 ZA
   const ZingBottomBar({super.key, required this.current});
 
   void _tap(BuildContext c, int i) {
@@ -21,7 +21,7 @@ class ZingBottomBar extends StatelessWidget {
             ? const LeagueScreen()
             : i == 3
                 ? const ChatListScreen()
-                : const FeedbackScreen();
+                : const ZaScreen();
     final route = MaterialPageRoute<void>(builder: (_) => page);
     if (current == 0) {
       nav.push(route);
@@ -87,7 +87,7 @@ class ZingBottomBar extends StatelessWidget {
             _item(context, 1, Icons.public_rounded, const Color(0xFF08C49A)),
             _item(context, 2, Icons.emoji_events_rounded, const Color(0xFFE5484D)),
             _item(context, 3, Icons.chat_bubble_rounded, const Color(0xFF1CB0F6)),
-            _item(context, 4, Icons.rate_review_rounded, const Color(0xFFA560E8)),
+            _item(context, 4, Icons.auto_awesome_rounded, const Color(0xFFA560E8)),
           ]),
         ),
       );

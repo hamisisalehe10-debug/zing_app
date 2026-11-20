@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'lang.dart';
+import 'feedback.dart';
 import 'updater.dart';
 import 'widgets.dart';
 
@@ -58,6 +59,26 @@ class _SState extends State<SettingsScreen> {
             const SizedBox(height: 10),
             _lang('en', 'English'),
             _lang('sw', 'Kiswahili'),
+            const SizedBox(height: 18),
+            GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const FeedbackScreen())),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: kLine, width: 2),
+                    borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  const Icon(Icons.rate_review_rounded, color: Color(0xFFA560E8)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(tr('Feedback', 'Maoni'),
+                          style: zt(16, w: FontWeight.w800, c: _navy))),
+                  const Icon(Icons.chevron_right_rounded),
+                ]),
+              ),
+            ),
             Text(tr('Lessons stay in their original language.', 'Masomo yanabaki katika lugha yake ya asili.'),
                 style: zt(12, w: FontWeight.w600, c: const Color(0xFF6B7785))),
             const SizedBox(height: 26),

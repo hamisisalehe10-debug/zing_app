@@ -181,7 +181,7 @@ class _FeedbackState extends State<FeedbackScreen> {
           ),
         ]),
       ),
-      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 4),
+      
     );
   }
 }
