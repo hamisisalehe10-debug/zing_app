@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
+import 'api.dart';
 
 const _zaPalette = [
   Color(0xFF9B5DE5),
@@ -512,6 +513,8 @@ class ZaQuiz extends StatefulWidget {
 class _ZaQuizState extends State<ZaQuiz> {
   late List<Map<String, dynamic>> qs;
   late List<int?> picked;
+  bool awarded = false;
+  String xpMsg = '';
 
   @override
   void initState() {
@@ -524,6 +527,31 @@ class _ZaQuizState extends State<ZaQuiz> {
             (e) => e['options'] is List && (e['options'] as List).length >= 2)
         .toList();
     picked = List<int?>.filled(qs.length, null);
+  }
+
+  Future<void> _maybeAward() async {
+    if (awarded || picked.any((p) => p == null)) return;
+    awarded = true;
+    var score = 0;
+    for (var i = 0; i < qs.length; i++) {
+      if (picked[i] == _ans(qs[i])) score++;
+    }
+    try {
+      final dynamic d = await Api.post(
+          '/api/zaxp.php', {'score': score, 'total': qs.length});
+      if (!mounted) return;
+      if (d is Map) {
+        final g = (d['gained'] is num) ? (d['gained'] as num).toInt() : 0;
+        final left = (d['left'] is num) ? (d['left'] as num).toInt() : 0;
+        setState(() {
+          xpMsg = g > 0
+              ? '+\$g XP added to your League score'
+              : (left == 0 && d['ok'] == true
+                  ? 'Daily quiz XP limit reached. Come back tomorrow!'
+                  : '');
+        });
+      }
+    } catch (_) {}
   }
 
   int _ans(Map<String, dynamic> q) {
@@ -633,7 +661,12 @@ class _ZaQuizState extends State<ZaQuiz> {
             side: BorderSide(color: bd, width: 1.4)),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: sel != null ? null : () => setState(() => picked[i] = k),
+          onTap: sel != null
+              ? null
+              : () {
+                  setState(() => picked[i] = k);
+                  _maybeAward();
+                },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
@@ -675,6 +708,14 @@ class _ZaQuizState extends State<ZaQuiz> {
                 fontSize: 22, fontWeight: FontWeight.w900, color: _ink)),
         const SizedBox(height: 4),
         Text(msg, style: const TextStyle(fontSize: 14.5)),
+        if (xpMsg.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(xpMsg,
+                  style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2E9E5B)))),
         TextButton.icon(
           onPressed: () =>
               setState(() => picked = List<int?>.filled(qs.length, null)),
