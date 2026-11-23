@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -283,6 +285,74 @@ class _ZaState extends State<ZaScreen> {
     _toEnd(to: m.data != null ? m.key : null);
   }
 
+  Future<void> _pickPhoto() async {
+    if (busy || loading) return;
+    final src = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (c) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                  leading: const Icon(Icons.photo_camera_rounded),
+                  title: Text(tr('Take a photo', 'Piga picha')),
+                  onTap: () => Navigator.pop(c, ImageSource.camera)),
+              ListTile(
+                  leading: const Icon(Icons.photo_library_rounded),
+                  title: Text(tr('Choose from gallery', 'Chagua kutoka gallery')),
+                  onTap: () => Navigator.pop(c, ImageSource.gallery)),
+            ])));
+    if (src == null || !mounted) return;
+    try {
+      final f = await ImagePicker().pickImage(
+          source: src, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      await _askPhoto(base64Encode(bytes));
+    } catch (_) {}
+  }
+
+  Future<void> _askPhoto(String b64) async {
+    if (busy || loading || !mounted) return;
+    final note = ctl.text.trim();
+    ctl.clear();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      msgs.add(_Msg.me('📷 ${note.isEmpty ? tr('Photo homework', 'Kazi ya nyumbani (picha)') : note}'));
+      busy = true;
+      step = 0;
+    });
+    _toEnd();
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
+      if (mounted && step < 4) setState(() => step++);
+    });
+    Map d;
+    try {
+      d = await Api.post('/api/za.php',
+          {'a': 'photo', 'img': b64, 'q': note, 'chat_id': chatId ?? ''});
+    } catch (_) {
+      d = {};
+    }
+    _timer?.cancel();
+    if (!mounted) return;
+    _Msg m;
+    if (d['ok'] == true) {
+      final cid = _s(d['chat_id']);
+      if (cid.isNotEmpty) chatId = cid;
+      m = _Msg.answer(d);
+    } else {
+      final e = _s(d['error']);
+      m = _Msg.err(e.isNotEmpty
+          ? e
+          : tr('I could not reach ZA. Check your internet and try again.',
+              'Sikuweza kufikia ZA. Angalia intaneti kisha jaribu tena.'));
+    }
+    setState(() {
+      busy = false;
+      msgs.add(m);
+    });
+    _toEnd(to: m.data != null ? m.key : null);
+  }
+
   Widget _header() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 4, 8),
         child: Row(children: [
@@ -448,6 +518,10 @@ class _ZaState extends State<ZaScreen> {
             border: Border(top: BorderSide(color: _line, width: 1))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
+            IconButton(
+              onPressed: (busy || loading) ? null : _pickPhoto,
+              icon: const Icon(Icons.photo_camera_rounded, color: Color(0xFF9B5DE5), size: 26),
+            ),
             Expanded(
               child: TextField(
                 controller: ctl,
