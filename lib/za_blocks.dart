@@ -29,6 +29,11 @@ class ZaBlock extends StatelessWidget {
       if (n == 'graph') {
         final m = jsonDecode(code);
         if (m is Map<String, dynamic>) return ZaGraph(spec: m);
+      } else if (n == 'flashcards') {
+        final m = jsonDecode(code);
+        if (m is Map<String, dynamic> && m['cards'] is List) {
+          return ZaFlashcards(spec: m);
+        }
       } else if (n == 'quiz') {
         final m = jsonDecode(code);
         if (m is Map<String, dynamic> && m['questions'] is List) {
@@ -676,6 +681,119 @@ class _ZaQuizState extends State<ZaQuiz> {
           icon: const Icon(Icons.refresh_rounded),
           label: const Text('Try again'),
         ),
+      ]),
+    );
+  }
+}
+
+class ZaFlashcards extends StatefulWidget {
+  final Map<String, dynamic> spec;
+  const ZaFlashcards({super.key, required this.spec});
+  @override
+  State<ZaFlashcards> createState() => _ZaFlashcardsState();
+}
+
+class _ZaFlashcardsState extends State<ZaFlashcards> {
+  late List<Map<String, dynamic>> cards;
+  int idx = 0;
+  bool flipped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final raw = widget.spec['cards'];
+    cards = (raw is List ? raw : const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((e) => (e['front'] ?? '').toString().isNotEmpty)
+        .toList();
+  }
+
+  void _go(int d) => setState(() {
+        idx = (idx + d).clamp(0, cards.length - 1);
+        flipped = false;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) return const SizedBox.shrink();
+    final c = cards[idx];
+    final title = (widget.spec['title'] ?? 'Flashcards').toString();
+    final text = (flipped ? c['back'] : c['front'] ?? '').toString();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      decoration: BoxDecoration(
+          color: const Color(0xFFFAF8FF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE3DAF5))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.style_rounded, color: Color(0xFF9B5DE5)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w800, color: _ink))),
+        ]),
+        const SizedBox(height: 2),
+        Text('Card ${idx + 1} of ${cards.length} · tap the card to flip',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B6B80))),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => setState(() => flipped = !flipped),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Container(
+              key: ValueKey('$idx-$flipped'),
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 170),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                  color: flipped ? const Color(0xFFF1EBFB) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                      color: flipped
+                          ? const Color(0xFF9B5DE5)
+                          : const Color(0xFFD9D2EA),
+                      width: 1.6)),
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(flipped ? 'ANSWER' : 'QUESTION',
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1,
+                            color: Color(0xFF9B5DE5))),
+                    const SizedBox(height: 10),
+                    GptMarkdown(text,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                            color: _ink)),
+                  ]),
+            ),
+          ),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          IconButton(
+              onPressed: idx > 0 ? () => _go(-1) : null,
+              icon: const Icon(Icons.chevron_left_rounded, size: 30)),
+          TextButton.icon(
+              onPressed: () => setState(() {
+                    cards.shuffle(math.Random());
+                    idx = 0;
+                    flipped = false;
+                  }),
+              icon: const Icon(Icons.shuffle_rounded, size: 18),
+              label: const Text('Shuffle')),
+          IconButton(
+              onPressed: idx < cards.length - 1 ? () => _go(1) : null,
+              icon: const Icon(Icons.chevron_right_rounded, size: 30)),
+        ]),
       ]),
     );
   }
