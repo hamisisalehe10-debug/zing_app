@@ -1,7 +1,7 @@
 name: zing_app
 description: Zing learning app
 publish_to: none
-version: 1.0.7+7
+version: 1.0.8+8
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
@@ -10,6 +10,7 @@ dependencies:
   gpt_markdown: ^1.1.0
   flutter_svg: ^2.0.10
   flutter_tts: ^4.0.2
+  speech_to_text: ^7.0.0
   flutter_math_fork: ^0.7.2
   image_picker: ^1.1.2
   lottie: ^3.1.2

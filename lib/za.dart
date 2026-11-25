@@ -11,6 +11,7 @@ import 'lang.dart';
 import 'lesson.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'za_blocks.dart';
+import 'za_live.dart';
 
 const Color _navy = Color(0xFF101F35);
 const Color _purple = Color(0xFFA560E8);
@@ -372,6 +373,14 @@ class _ZaState extends State<ZaScreen> {
             Text(tr('Zing AI helper', 'Msaidizi wa Zing AI'),
                 style: _t(13, c: _grey)),
           ])),
+          IconButton(
+              tooltip: tr('ZA Live', 'ZA Live'),
+              onPressed: busy
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const ZaLivePage())),
+              icon: Icon(Icons.graphic_eq_rounded,
+                  size: 28, color: busy ? _line : _navy)),
           IconButton(
               tooltip: tr('History', 'Historia'),
               onPressed: busy ? null : _openHistory,
