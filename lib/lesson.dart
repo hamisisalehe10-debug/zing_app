@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 import 'speak.dart';
+import 'zing_video.dart';
 import 'unitdone.dart';
 import 'mathtext.dart';
 
@@ -223,6 +224,7 @@ class _LessonState extends State<LessonScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Center(child: _svg((s['svg'] ?? '').toString(), s['fg'] != null ? 230 : 200)),
       const SizedBox(height: 14),
+      if (i == 0) ZingVideo(key: ValueKey('zv-${widget.lessonId}'), lessonId: widget.lessonId),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: MathText((s['title'] ?? '').toString(), style: _ts(26, w: FontWeight.w900))),
         const SizedBox(width: 10),
