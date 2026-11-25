@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +11,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'api.dart';
+import 'voicepref.dart';
 
 // ---------------------------------------------------------------------------
 // ZA Live: a glowing orb with moving blue clouds. It listens, thinks and talks.
@@ -83,30 +88,6 @@ class _OrbPainter extends CustomPainter {
             stops: [0.0, 0.34, 0.64, 1.0],
           ).createShader(rect));
 
-    // moving clouds
-    final blur = MaskFilter.blur(BlurStyle.normal, r * 0.13);
-    for (var i = 0; i < 10; i++) {
-      final a = m.phase * (0.22 + 0.06 * i) + i * 1.9;
-      final px = cx + r * 0.62 * math.cos(a) * (0.7 + 0.3 * math.sin(i * 2.1));
-      final py = cy + r * 0.55 * math.sin(a * 0.8 + i);
-      final w = r * (0.9 + 0.35 * math.sin(m.phase * 0.5 + i)) *
-          (1.0 + 0.4 * m.level);
-      final h = w * (0.34 + 0.08 * math.sin(m.phase * 0.7 + i * 1.3));
-      final deep = i % 3 == 0;
-      final alpha = deep ? 90 : (120 + 6 * (i % 4));
-      c.save();
-      c.translate(px, py);
-      c.rotate(0.35 * math.sin(a * 0.7 + i));
-      c.drawOval(
-          Rect.fromCenter(center: Offset.zero, width: w, height: h),
-          Paint()
-            ..maskFilter = blur
-            ..color = deep
-                ? Color.fromARGB(alpha, 70, 112, 238)
-                : Color.fromARGB(alpha, 255, 255, 255));
-      c.restore();
-    }
-
     // glossy highlight
     c.drawOval(
         Rect.fromCenter(
@@ -145,6 +126,11 @@ class _ZaLivePageState extends State<ZaLivePage>
   final FlutterTts _tts = FlutterTts();
   final TextEditingController _ctl = TextEditingController();
   final math.Random _rnd = math.Random();
+  final AudioPlayer _player = AudioPlayer();
+  final ScrollController _sc = ScrollController();
+  Timer? _pulseT;
+  Completer<void>? _playDone;
+  bool _userScrolled = false;
 
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -180,6 +166,12 @@ class _ZaLivePageState extends State<ZaLivePage>
   @override
   void dispose() {
     _gen++;
+    _pulseT?.cancel();
+    try {
+      _player.stop();
+    } catch (_) {}
+    _player.dispose();
+    _sc.dispose();
     _ticker.dispose();
     try {
       _tts.stop();
@@ -228,14 +220,29 @@ class _ZaLivePageState extends State<ZaLivePage>
 
   void _set(_S s, [String? caption]) {
     if (!mounted) return;
+    if (caption != null && s != _S.talking) _userScrolled = false;
     setState(() {
       _state = s;
       if (caption != null) _caption = caption;
     });
+    if (caption != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_sc.hasClients || _userScrolled) return;
+        _sc.animateTo(_sc.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOut);
+      });
+    }
   }
 
   Future<void> _stopAll() async {
     _gen++;
+    _pulseT?.cancel();
+    final pd = _playDone;
+    if (pd != null && !pd.isCompleted) pd.complete();
+    try {
+      await _player.stop();
+    } catch (_) {}
     try {
       await _tts.stop();
     } catch (_) {}
@@ -351,23 +358,80 @@ class _ZaLivePageState extends State<ZaLivePage>
     }
   }
 
+  Future<Uint8List?> _fetch(String text, String voice) async {
+    try {
+      final r = await Api.post('/api/zatts.php', {'text': text, 'voice': voice})
+          .timeout(const Duration(seconds: 25));
+      final a = (r['audio'] ?? '').toString();
+      if (r['ok'] == true && a.isNotEmpty) return base64Decode(a);
+    } catch (_) {}
+    return null;
+  }
+
+  List<String> _split(String say) {
+    final out = <String>[];
+    for (final part in say.split(RegExp(r'(?<=[.!?])\s+'))) {
+      var t = part.trim();
+      while (t.length > 220) {
+        var cut = t.lastIndexOf(RegExp(r'[,;:]\s'), 220);
+        if (cut < 60) cut = t.lastIndexOf(' ', 220);
+        if (cut < 60) cut = 220;
+        out.add(t.substring(0, cut + 1).trim());
+        t = t.substring(cut + 1).trim();
+      }
+      if (t.isNotEmpty) out.add(t);
+    }
+    return out;
+  }
+
+  Future<void> _playBytes(Uint8List b) async {
+    final done = Completer<void>();
+    _playDone = done;
+    final sub = _player.onPlayerComplete.listen((_) {
+      if (!done.isCompleted) done.complete();
+    });
+    _pulseT?.cancel();
+    _pulseT = Timer.periodic(const Duration(milliseconds: 140), (_) {
+      _model.pulse = 0.45 + 0.55 * _rnd.nextDouble();
+      _lastWord = DateTime.now();
+    });
+    try {
+      await _player.play(BytesSource(b));
+      await done.future.timeout(const Duration(seconds: 60), onTimeout: () {});
+    } catch (_) {}
+    _pulseT?.cancel();
+    await sub.cancel();
+  }
+
   Future<void> _speak(String say, String lang, int my) async {
-    await _setLang(lang);
-    final sentences = say
-        .split(RegExp(r'(?<=[.!?])\s+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
-    _set(_S.talking);
-    for (final s in sentences) {
+    final voice = await VoicePref.get();
+    final sentences = _split(say);
+    if (sentences.isEmpty) return;
+    var shown = '';
+    var langSet = false;
+    Future<Uint8List?> next = _fetch(sentences[0], voice);
+    for (var i = 0; i < sentences.length; i++) {
       if (!mounted || my != _gen) return;
-      _set(_S.talking, s);
-      try {
-        await _tts.speak(s);
-      } catch (_) {}
+      final cur = next;
+      if (i + 1 < sentences.length) next = _fetch(sentences[i + 1], voice);
+      final audio = await cur;
+      if (!mounted || my != _gen) return;
+      shown = shown.isEmpty ? sentences[i] : '$shown ${sentences[i]}';
+      _set(_S.talking, shown);
+      if (audio != null) {
+        await _playBytes(audio);
+      } else {
+        if (!langSet) {
+          await _setLang(lang);
+          langSet = true;
+        }
+        try {
+          await _tts.speak(sentences[i]);
+        } catch (_) {}
+      }
     }
     if (!mounted || my != _gen) return;
-    _set(_S.idle, 'Gusa duara uzungumze na ZA');
+    _set(_S.idle);
     if (_live) {
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted && my == _gen && _state == _S.idle) _listen();
@@ -409,6 +473,46 @@ class _ZaLivePageState extends State<ZaLivePage>
     );
   }
 
+  Widget _captionBox() => ShaderMask(
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
+          stops: [0.0, 0.22, 1.0],
+        ).createShader(r),
+        blendMode: BlendMode.dstIn,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n is ScrollUpdateNotification && n.dragDetails != null) {
+              _userScrolled = n.metrics.pixels < n.metrics.maxScrollExtent - 12;
+            }
+            return false;
+          },
+          child: LayoutBuilder(
+            builder: (c, box) => SingleChildScrollView(
+              controller: _sc,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(0, 28, 0, 6),
+              child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(minHeight: math.max(0.0, box.maxHeight - 34)),
+                child: Center(
+                  child: Text(
+                    _caption,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 18,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1B2540)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final listening = _state == _S.listening;
@@ -420,7 +524,7 @@ class _ZaLivePageState extends State<ZaLivePage>
           children: [
             Positioned.fill(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 150),
+                padding: const EdgeInsets.only(bottom: 236),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _tapOrb,
@@ -444,27 +548,11 @@ class _ZaLivePageState extends State<ZaLivePage>
               ]),
             ),
             Positioned(
-              left: 24,
-              right: 24,
-              bottom: 96,
-              height: 86,
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: Text(
-                    _caption,
-                    key: ValueKey(_caption),
-                    textAlign: TextAlign.center,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 19,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1B2540)),
-                  ),
-                ),
-              ),
+              left: 20,
+              right: 20,
+              bottom: 92,
+              height: 140,
+              child: _captionBox(),
             ),
             Positioned(
               left: 14,

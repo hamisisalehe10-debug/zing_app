@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'lang.dart';
+import 'voicepref.dart';
 import 'feedback.dart';
 import 'updater.dart';
 import 'widgets.dart';
@@ -15,10 +16,14 @@ class SettingsScreen extends StatefulWidget {
 
 class _SState extends State<SettingsScreen> {
   String ver = '';
+  String voice = 'm';
 
   @override
   void initState() {
     super.initState();
+    VoicePref.get().then((v) {
+      if (mounted) setState(() => voice = v);
+    });
     PackageInfo.fromPlatform().then((i) {
       if (mounted) setState(() => ver = '${i.version} (${i.buildNumber})');
     });
@@ -28,6 +33,28 @@ class _SState extends State<SettingsScreen> {
     final on = Lang.code.value == code;
     return GestureDetector(
       onTap: () => Lang.set(code),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: on ? const Color(0xFFE6F8F2) : Colors.white,
+            border: Border.all(color: on ? kEm : kLine, width: 2),
+            borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          Expanded(child: Text(label, style: zt(16, w: FontWeight.w800, c: _navy))),
+          if (on) const Icon(Icons.check_circle_rounded, color: kEm),
+        ]),
+      ),
+    );
+  }
+
+  Widget _vopt(String code, String label) {
+    final on = voice == code;
+    return GestureDetector(
+      onTap: () {
+        setState(() => voice = code);
+        VoicePref.set(code);
+      },
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
@@ -81,6 +108,11 @@ class _SState extends State<SettingsScreen> {
             ),
             Text(tr('Lessons stay in their original language.', 'Masomo yanabaki katika lugha yake ya asili.'),
                 style: zt(12, w: FontWeight.w600, c: const Color(0xFF6B7785))),
+            const SizedBox(height: 26),
+            Text(tr('ZA voice', 'Sauti ya ZA'), style: zt(15, w: FontWeight.w900, c: _navy)),
+            const SizedBox(height: 10),
+            _vopt('f', tr('Female', 'Kike')),
+            _vopt('m', tr('Male', 'Kiume')),
             const SizedBox(height: 26),
             Text(tr('App version', 'Toleo la programu'), style: zt(15, w: FontWeight.w900, c: _navy)),
             const SizedBox(height: 6),
