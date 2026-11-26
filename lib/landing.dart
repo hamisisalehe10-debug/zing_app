@@ -1,3 +1,4 @@
+import 'haswa_landing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'api.dart';
@@ -63,7 +64,12 @@ class LandingScreen extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => HaSwaLanding(
+      onSignup: () => _auth(context, 'signup'),
+      onLogin: () => _auth(context, 'login'));
+
+  // ignore: unused_element
+  Widget _oldBuild(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
