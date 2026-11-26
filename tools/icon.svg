@@ -1,4 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="#08C49A"/>
-  <polygon fill="#FFFFFF" points="250,270 774,270 774,380 430,644 774,644 774,754 250,754 250,644 594,380 250,380"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B66E8"/><stop offset="1" stop-color="#0A2E7E"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD966"/><stop offset="1" stop-color="#D4A52A"/></linearGradient>
+</defs>
+<rect id="bgrect" width="1024" height="1024" rx="230" fill="url(#bg)"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round">
+<ellipse cx="512" cy="430" rx="210" ry="76"/>
+<ellipse cx="512" cy="430" rx="210" ry="76" transform="rotate(60 512 430)"/>
+<ellipse cx="512" cy="430" rx="210" ry="76" transform="rotate(-60 512 430)"/>
+</g>
+<circle cx="512" cy="430" r="46" fill="url(#gd)"/>
+<circle cx="302" cy="430" r="28" fill="url(#gd)"/>
+<circle cx="436" cy="246" r="28" fill="url(#gd)"/>
+<circle cx="635" cy="315" r="28" fill="url(#gd)"/>
+<path d="M500 706C430 674 350 670 282 690L282 812C350 792 430 796 500 832Z" fill="url(#gd)"/>
+<path d="M524 706C594 674 674 670 742 690L742 812C674 792 594 796 524 832Z" fill="url(#gd)"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".9">
+<path d="M312 724C372 712 430 720 478 746"/><path d="M312 762C372 750 430 758 478 784"/>
+<path d="M712 724C652 712 594 720 546 746"/><path d="M712 762C652 750 594 758 546 784"/>
+</g>
 </svg>

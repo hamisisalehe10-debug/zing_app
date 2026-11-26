@@ -1,7 +1,7 @@
 name: zing_app
 description: Zing learning app
 publish_to: none
-version: 1.0.10+10
+version: 1.0.11+11
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
@@ -44,3 +44,4 @@ flutter:
     - assets/partners/
     - assets/gov/
     - assets/sounds/
+    - assets/brand/
