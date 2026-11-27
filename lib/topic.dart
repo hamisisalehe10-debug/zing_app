@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'api.dart';
 import 'lang.dart';
+import 'mathtext.dart';
 
 const Color _b1 = Color(0xFF0B79C7);
 const Color _bar = Color(0xFF6AB7E8);
@@ -173,6 +174,39 @@ class _TopicState extends State<TopicScreen> {
         ]),
       );
 
+  String _it(dynamic it) => it is List && it.isNotEmpty ? '${it.last}' : '$it';
+
+  Widget _table(List rows) {
+    final r = rows.map((e) => (e as List).map((c) => '$c').toList()).toList();
+    final cols = r.fold<int>(0, (m, e) => e.length > m ? e.length : m);
+    if (cols == 0) return const SizedBox();
+    final st = _p(14, FontWeight.w400, _ink);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Table(
+          defaultColumnWidth: const FixedColumnWidth(120),
+          border: TableBorder.all(color: const Color(0xFFBBD9EE)),
+          children: [
+            for (var i = 0; i < r.length; i++)
+              TableRow(
+                decoration: BoxDecoration(color: i == 0 ? _box : Colors.white),
+                children: [
+                  for (var j = 0; j < cols; j++)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: MathText(j < r[i].length ? r[i][j] : '',
+                          style: i == 0 ? st.copyWith(fontWeight: FontWeight.w600) : st),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _block(Map<String, dynamic> b) {
     final title = '${b['title'] ?? ''}';
     final text = '${b['text'] ?? ''}';
@@ -197,7 +231,13 @@ class _TopicState extends State<TopicScreen> {
                 width: double.infinity,
                 color: _box,
                 padding: const EdgeInsets.all(14),
-                child: Text(text, textAlign: TextAlign.justify, style: body)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.justify),
+                  for (var i = 0; i < items.length; i++)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: MathText('${i + 1}.  ${_it(items[i])}', style: body, align: TextAlign.justify)),
+                ])),
           ]),
         ),
       );
@@ -209,15 +249,16 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(title, style: _p(18, FontWeight.w700, const Color(0xFF0B8FD1)))),
-        if (text.isNotEmpty) Text(text, textAlign: TextAlign.justify, style: body),
+        if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.justify),
         for (final it in items)
           Padding(
               padding: const EdgeInsets.only(top: 6, left: 4),
-              child: Text('\u2022  $it', textAlign: TextAlign.justify, style: body)),
+              child: MathText('\u2022  ${_it(it)}', style: body, align: TextAlign.justify)),
         if (svg.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Center(child: SvgPicture.string(svg, height: 220))),
+        if (b['table'] is List) _table(b['table'] as List),
         if (img.startsWith('http'))
           Padding(
               padding: const EdgeInsets.only(top: 12),

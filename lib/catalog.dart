@@ -263,13 +263,6 @@ class _CatSubState extends State<CatalogSubjectScreen> {
 
   void _open(Map<String, dynamic> t) {
     final nu = (t['n'] as num?)?.toInt() ?? 0;
-    final mlink = '${t['link'] ?? ''}';
-    if (mlink.contains('/math/')) {
-      Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => CatalogWebScreen(
-              title: '${t['title'] ?? ''}', url: mlink)));
-      return;
-    }
     if (nu > 0) {
       Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => TopicScreen(
