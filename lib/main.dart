@@ -18,7 +18,7 @@ class ZingApp extends StatelessWidget {
   const ZingApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'zing',
+        title: 'HaSwa',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
