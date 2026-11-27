@@ -215,7 +215,7 @@ class _TopicState extends State<TopicScreen> {
     final img = '${b['img'] ?? ''}';
     final cap = '${b['caption'] ?? ''}';
     final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.75);
-    if (RegExp(r'^(Activity|Task)\b', caseSensitive: false).hasMatch(title)) {
+    if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 22),
         child: Container(
