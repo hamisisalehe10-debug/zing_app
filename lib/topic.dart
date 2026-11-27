@@ -149,53 +149,87 @@ class _TopicState extends State<TopicScreen> {
         ),
       );
 
+  Widget _navBtn(String t, VoidCallback f) => ElevatedButton(
+        onPressed: f,
+        style: ElevatedButton.styleFrom(
+            backgroundColor: _bar,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14))),
+        child: Text(t, style: _p(17, FontWeight.w600, Colors.white)),
+      );
+
+  Widget _nav() => Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          cur > 0
+              ? _navBtn(tr('Prev', 'Nyuma'), () => _loadUnit(cur - 1))
+              : const SizedBox(),
+          cur < units.length - 1
+              ? _navBtn(tr('Next', 'Mbele'), () => _loadUnit(cur + 1))
+              : const SizedBox(),
+        ]),
+      );
+
   Widget _block(Map<String, dynamic> b) {
     final title = '${b['title'] ?? ''}';
     final text = '${b['text'] ?? ''}';
     final items = (b['items'] as List? ?? []);
     final svg = '${b['svg'] ?? ''}';
+    final img = '${b['img'] ?? ''}';
+    final cap = '${b['caption'] ?? ''}';
+    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.75);
+    if (RegExp(r'^(Activity|Task)\b', caseSensitive: false).hasMatch(title)) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Container(
+          decoration:
+              BoxDecoration(border: Border.all(color: const Color(0xFFBBD9EE))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+                width: double.infinity,
+                color: const Color(0xFF12BBEA),
+                padding: const EdgeInsets.all(12),
+                child: Text(title, style: _p(17, FontWeight.w700, Colors.white))),
+            Container(
+                width: double.infinity,
+                color: _box,
+                padding: const EdgeInsets.all(14),
+                child: Text(text, textAlign: TextAlign.justify, style: body)),
+          ]),
+        ),
+      );
+    }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (title.isNotEmpty)
           Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(title, style: _p(22, FontWeight.w700, _green))),
-        if (text.isNotEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-                color: _box,
-                border: Border.all(color: const Color(0xFFBBD9EE))),
-            child: Text(text,
-                style: _p(15, FontWeight.w400, _ink).copyWith(height: 1.7)),
-          ),
-        if (items.isNotEmpty)
-          Container(
-            margin: const EdgeInsets.only(top: 10),
-            decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFD5E3F0))),
-            child: Column(children: [
-              for (final it in items)
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (var j = 0; j < (it as List).length; j++)
-                      Expanded(
-                          child: Text('${it[j]}',
-                              style: _p(14, j == 0 ? FontWeight.w700 : FontWeight.w400, _ink))),
-                  ]),
-                ),
-            ]),
-          ),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(title, style: _p(18, FontWeight.w700, const Color(0xFF0B8FD1)))),
+        if (text.isNotEmpty) Text(text, textAlign: TextAlign.justify, style: body),
+        for (final it in items)
+          Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Text('\u2022  $it', textAlign: TextAlign.justify, style: body)),
         if (svg.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Center(child: SvgPicture.string(svg, height: 220))),
+        if (img.startsWith('http'))
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(children: [
+                Image.network(img, fit: BoxFit.contain),
+                if (cap.isNotEmpty)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(cap,
+                          textAlign: TextAlign.center,
+                          style: _p(12.5, FontWeight.w500, _mut))),
+              ])),
       ]),
     );
   }
@@ -239,6 +273,7 @@ class _TopicState extends State<TopicScreen> {
         }
       }
     }
+    w.add(_nav());
     return w;
   }
 
@@ -263,7 +298,7 @@ class _TopicState extends State<TopicScreen> {
       controller: _sc,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
       children: [
-        if (video.isNotEmpty)
+        if (video.isNotEmpty && cur == 0)
           Padding(
               padding: const EdgeInsets.only(bottom: 18),
               child: _VideoBox(key: ValueKey(video), url: video)),
