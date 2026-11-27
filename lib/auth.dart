@@ -315,7 +315,10 @@ class _AuthState extends State<AuthScreen> {
                           ]),
                     ),
                     TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                                builder: (_) => const CatalogHomeScreen()),
+                            (_) => false),
                         child: Text(tr('Continue as guest', 'Endelea bila akaunti'),
                             style: _p(14, FontWeight.w500, const Color(0xFF5B6572)))),
                   ]),
