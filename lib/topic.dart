@@ -1,0 +1,432 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'api.dart';
+import 'lang.dart';
+
+const Color _b1 = Color(0xFF0B79C7);
+const Color _bar = Color(0xFF6AB7E8);
+const Color _ink = Color(0xFF1B2A41);
+const Color _mut = Color(0xFF8A97A6);
+const Color _box = Color(0xFFD9EEFB);
+const Color _green = Color(0xFF2EA44F);
+
+TextStyle _p(double s, FontWeight w, Color c) =>
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
+
+List<Map<String, dynamic>> _list(dynamic x) => (x as List? ?? [])
+    .map((e) => Map<String, dynamic>.from(e as Map))
+    .toList();
+
+class TopicScreen extends StatefulWidget {
+  final int id;
+  final String subjectName, title;
+  const TopicScreen(
+      {super.key,
+      required this.id,
+      required this.subjectName,
+      required this.title});
+  @override
+  State<TopicScreen> createState() => _TopicState();
+}
+
+class _TopicState extends State<TopicScreen> {
+  final GlobalKey<ScaffoldState> _sk = GlobalKey<ScaffoldState>();
+  final ScrollController _sc = ScrollController();
+  List<Map<String, dynamic>> units = [];
+  String video = '';
+  bool loading = true, unitLoading = false;
+  String? err, unitErr;
+  int cur = 0;
+  Map<String, dynamic>? unit;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      err = null;
+    });
+    final d = await Api.get('/api/catalog.php?a=topic&id=${widget.id}');
+    if (!mounted) return;
+    if (d['ok'] != true) {
+      setState(() {
+        loading = false;
+        err = (d['error'] ??
+                tr('Could not load this topic.', 'Imeshindwa kupakia mada hii.'))
+            .toString();
+      });
+      return;
+    }
+    setState(() {
+      loading = false;
+      units = _list(d['units']);
+      video = '${d['video'] ?? ''}';
+    });
+    if (units.isNotEmpty) _loadUnit(0);
+  }
+
+  Future<void> _loadUnit(int i) async {
+    setState(() {
+      cur = i;
+      unitLoading = true;
+      unitErr = null;
+      unit = null;
+    });
+    if (_sc.hasClients) _sc.jumpTo(0);
+    final d = await Api.get(
+        '/api/catalog.php?a=unit&l=${Uri.encodeComponent('${units[i]['id']}')}');
+    if (!mounted || cur != i) return;
+    setState(() {
+      unitLoading = false;
+      if (d['ok'] == true) {
+        unit = d;
+      } else {
+        unitErr = (d['error'] ??
+                tr('Could not load this lesson.', 'Imeshindwa kupakia somo hili.'))
+            .toString();
+      }
+    });
+  }
+
+  Widget _drawer() => Drawer(
+        backgroundColor: Colors.white,
+        child: SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Text(tr('Competencies', 'Umahiri'),
+                    style: _p(22, FontWeight.w700, _b1))),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                itemCount: units.length,
+                itemBuilder: (c, i) {
+                  final on = i == cur;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Material(
+                      color: on ? _bar : const Color(0xFFEAEEF9),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          Navigator.pop(c);
+                          _loadUnit(i);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 18),
+                          child: Row(children: [
+                            Icon(Icons.description_rounded,
+                                color: on ? Colors.white : _ink),
+                            const SizedBox(width: 14),
+                            Expanded(
+                                child: Text('${units[i]['title']}',
+                                    style: _p(16, FontWeight.w500,
+                                        on ? Colors.white : _ink))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _block(Map<String, dynamic> b) {
+    final title = '${b['title'] ?? ''}';
+    final text = '${b['text'] ?? ''}';
+    final items = (b['items'] as List? ?? []);
+    final svg = '${b['svg'] ?? ''}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (title.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(title, style: _p(22, FontWeight.w700, _green))),
+        if (text.isNotEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+                color: _box,
+                border: Border.all(color: const Color(0xFFBBD9EE))),
+            child: Text(text,
+                style: _p(15, FontWeight.w400, _ink).copyWith(height: 1.7)),
+          ),
+        if (items.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFD5E3F0))),
+            child: Column(children: [
+              for (final it in items)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (var j = 0; j < (it as List).length; j++)
+                      Expanded(
+                          child: Text('${it[j]}',
+                              style: _p(14, j == 0 ? FontWeight.w700 : FontWeight.w400, _ink))),
+                  ]),
+                ),
+            ]),
+          ),
+        if (svg.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(child: SvgPicture.string(svg, height: 220))),
+      ]),
+    );
+  }
+
+  List<Widget> _unitWidgets() {
+    if (unitLoading) {
+      return const [
+        Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator(color: _b1)))
+      ];
+    }
+    if (unitErr != null) {
+      return [
+        Padding(
+            padding: const EdgeInsets.all(30),
+            child: Center(
+                child: Text(unitErr!,
+                    textAlign: TextAlign.center,
+                    style: _p(15, FontWeight.w500, _mut))))
+      ];
+    }
+    final d = unit;
+    if (d == null) return [];
+    final blocks = _list(d['blocks']);
+    final ex = _list(d['exercise']);
+    final w = <Widget>[for (final b in blocks) _block(b)];
+    if (ex.isNotEmpty) {
+      w.add(const Divider(height: 30));
+      w.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(tr('Revision exercise', 'Mazoezi ya marudio'),
+              style: _p(22, FontWeight.w700, _b1))));
+      var n = 0;
+      for (final q in ex) {
+        if (q['k'] == 'quiz') {
+          n++;
+          w.add(_QuizCard(key: ValueKey('${d['id']}-$n'), q: q, n: n));
+        } else if (q['k'] == 'match') {
+          w.add(_PairsCard(pairs: (q['pairs'] as List? ?? [])));
+        }
+      }
+    }
+    return w;
+  }
+
+  Widget _body() {
+    if (loading) {
+      return const Center(child: CircularProgressIndicator(color: _b1));
+    }
+    if (err != null) {
+      return Center(
+          child: Padding(
+              padding: const EdgeInsets.all(30),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(err!,
+                    textAlign: TextAlign.center,
+                    style: _p(15, FontWeight.w500, _mut)),
+                const SizedBox(height: 12),
+                TextButton(
+                    onPressed: _load, child: Text(tr('Try again', 'Jaribu tena'))),
+              ])));
+    }
+    return ListView(
+      controller: _sc,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+      children: [
+        if (video.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: _VideoBox(key: ValueKey(video), url: video)),
+        Text(widget.title, style: _p(20, FontWeight.w700, _ink)),
+        if (units.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 14),
+              child: Text('${units[cur]['title']}',
+                  style: _p(14, FontWeight.w600, _b1))),
+        if (units.isEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 30),
+              child: Center(
+                  child: Text(tr('Lessons coming soon.', 'Masomo yanakuja hivi karibuni.'),
+                      style: _p(15, FontWeight.w500, _mut)))),
+        ..._unitWidgets(),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        key: _sk,
+        backgroundColor: const Color(0xFFFBFCFE),
+        endDrawer: units.isEmpty ? null : _drawer(),
+        appBar: AppBar(
+          backgroundColor: _bar,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(widget.subjectName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _p(20, FontWeight.w700, Colors.white)),
+          actions: [
+            if (units.isNotEmpty)
+              IconButton(
+                  icon: const Icon(Icons.menu_rounded, size: 30),
+                  onPressed: () => _sk.currentState?.openEndDrawer()),
+          ],
+        ),
+        body: _body(),
+      );
+}
+
+class _VideoBox extends StatefulWidget {
+  final String url;
+  const _VideoBox({super.key, required this.url});
+  @override
+  State<_VideoBox> createState() => _VideoBoxState();
+}
+
+class _VideoBoxState extends State<_VideoBox> {
+  late final WebViewController c;
+
+  @override
+  void initState() {
+    super.initState();
+    final isFile = RegExp(r'\.(mp4|webm|mov|m4v|m3u8)(\?|$)')
+        .hasMatch(widget.url.toLowerCase());
+    c = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black);
+    if (isFile) {
+      final src = const HtmlEscape(HtmlEscapeMode.attribute).convert(widget.url);
+      c.loadHtmlString(
+          '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000;height:100%}video{width:100%;height:100%;object-fit:contain}</style></head><body><video controls playsinline preload="metadata" src="$src"></video></body></html>');
+    } else {
+      c.loadRequest(Uri.parse(widget.url));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: AspectRatio(
+            aspectRatio: 16 / 9, child: WebViewWidget(controller: c)),
+      );
+}
+
+class _QuizCard extends StatefulWidget {
+  final Map<String, dynamic> q;
+  final int n;
+  const _QuizCard({super.key, required this.q, required this.n});
+  @override
+  State<_QuizCard> createState() => _QuizCardState();
+}
+
+class _QuizCardState extends State<_QuizCard> {
+  int sel = -1;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = (widget.q['o'] as List? ?? []).map((e) => '$e').toList();
+    final a = (widget.q['a'] as num?)?.toInt() ?? 0;
+    final e = '${widget.q['e'] ?? ''}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD5E3F0))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${widget.n}. ${widget.q['q'] ?? ''}',
+            style: _p(15, FontWeight.w600, _ink)),
+        const SizedBox(height: 10),
+        for (var i = 0; i < o.length; i++)
+          GestureDetector(
+            onTap: sel >= 0 ? null : () => setState(() => sel = i),
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: sel < 0
+                      ? Colors.white
+                      : i == a
+                          ? const Color(0xFFDFF5E5)
+                          : i == sel
+                              ? const Color(0xFFFDE4E4)
+                              : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: sel >= 0 && i == a
+                          ? _green
+                          : sel == i
+                              ? const Color(0xFFE5484D)
+                              : const Color(0xFFD5E3F0),
+                      width: 1.6)),
+              child: Text(o[i], style: _p(14, FontWeight.w500, _ink)),
+            ),
+          ),
+        if (sel >= 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                (sel == a ? tr('Correct. ', 'Sahihi. ') : tr('Not quite. ', 'Si sahihi. ')) + e,
+                style: _p(13.5, FontWeight.w500, sel == a ? _green : const Color(0xFFC0392B))),
+          ),
+      ]),
+    );
+  }
+}
+
+class _PairsCard extends StatelessWidget {
+  final List pairs;
+  const _PairsCard({required this.pairs});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: _box, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Key pairs', 'Jozi muhimu'),
+              style: _p(15, FontWeight.w700, _ink)),
+          const SizedBox(height: 8),
+          for (final p in pairs)
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text('${(p as List)[0]}  \u2192  ${p[1]}',
+                    style: _p(14, FontWeight.w500, _ink))),
+        ]),
+      );
+}

@@ -1,3 +1,4 @@
+import 'topic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -261,6 +262,15 @@ class _CatSubState extends State<CatalogSubjectScreen> {
   }
 
   void _open(Map<String, dynamic> t) {
+    final nu = (t['n'] as num?)?.toInt() ?? 0;
+    if (nu > 0) {
+      Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => TopicScreen(
+              id: (t['id'] as num).toInt(),
+              subjectName: widget.name,
+              title: '${t['title'] ?? ''}')));
+      return;
+    }
     final lid = '${t['lesson_id'] ?? ''}';
     final link = '${t['link'] ?? ''}';
     final title = '${t['title'] ?? ''}';
