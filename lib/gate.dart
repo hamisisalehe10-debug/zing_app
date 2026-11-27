@@ -1,3 +1,4 @@
+import 'catalog.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'dashboard.dart';
@@ -27,7 +28,7 @@ class _GateState extends State<Gate> {
         builder: (context, s) {
           if (!s.hasData) return const Scaffold(backgroundColor: Colors.white);
           final d = s.data!;
-          if (d['logged_in'] == true) return const DashboardScreen();
+          if (d['logged_in'] == true) return const CatalogHomeScreen();
           return LandingScreen(
               subjects: parseSubjects(d), offline: d['subjects'] == null);
         },

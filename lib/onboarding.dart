@@ -1,3 +1,4 @@
+import 'catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'api.dart';
@@ -48,7 +49,7 @@ class _OnbState extends State<OnboardingScreen> {
     if (!mounted) return;
     if (d['ok'] == true) {
       Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          MaterialPageRoute(builder: (_) => const CatalogHomeScreen()),
           (_) => false);
     } else {
       setState(() {

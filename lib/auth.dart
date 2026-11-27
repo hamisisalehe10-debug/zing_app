@@ -1,3 +1,4 @@
+import 'catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,7 +67,7 @@ class _AuthState extends State<AuthScreen> {
         MaterialPageRoute(
             builder: (_) => r.contains('onboarding')
                 ? const OnboardingScreen()
-                : const DashboardScreen()),
+                : const CatalogHomeScreen()),
         (_) => false);
   }
 
