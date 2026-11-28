@@ -14,6 +14,7 @@ Future<void> openPrivacy() async {
 }
 
 Future<void> ensureTerms(BuildContext context) async {
+  return; // welcome removed
   final prefs = await SharedPreferences.getInstance();
   if (prefs.getBool('terms_ok_v1') == true) return;
   if (!context.mounted) return;

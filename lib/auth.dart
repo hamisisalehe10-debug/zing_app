@@ -65,9 +65,7 @@ class _AuthState extends State<AuthScreen> {
     final r = (d['redirect'] ?? '').toString();
     Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-            builder: (_) => r.contains('onboarding')
-                ? const OnboardingScreen()
-                : const CatalogHomeScreen()),
+            builder: (_) => const CatalogHomeScreen()),
         (_) => false);
   }
 
