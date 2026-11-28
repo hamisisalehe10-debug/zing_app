@@ -214,7 +214,7 @@ class _TopicState extends State<TopicScreen> {
     final svg = '${b['svg'] ?? ''}';
     final img = '${b['img'] ?? ''}';
     final cap = '${b['caption'] ?? ''}';
-    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.75);
+    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.7, letterSpacing: 0.1);
     if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 22),
@@ -232,11 +232,11 @@ class _TopicState extends State<TopicScreen> {
                 color: _box,
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.justify),
+                  if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
                   for (var i = 0; i < items.length; i++)
                     Padding(
                         padding: const EdgeInsets.only(top: 6),
-                        child: MathText('${i + 1}.  ${_it(items[i])}', style: body, align: TextAlign.justify)),
+                        child: MathText('${i + 1}.  ${_it(items[i])}', style: body, align: TextAlign.left)),
                 ])),
           ]),
         ),
@@ -249,11 +249,11 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(title, style: _p(18, FontWeight.w700, const Color(0xFF0B8FD1)))),
-        if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.justify),
+        if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
         for (final it in items)
           Padding(
               padding: const EdgeInsets.only(top: 6, left: 4),
-              child: MathText('\u2022  ${_it(it)}', style: body, align: TextAlign.justify)),
+              child: MathText('\u2022  ${_it(it)}', style: body, align: TextAlign.left)),
         if (svg.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
