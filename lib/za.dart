@@ -16,7 +16,6 @@ import 'za_blocks.dart';
 import 'za_live.dart';
 
 const Color _navy = Color(0xFF101F35);
-const Color _purple = Color(0xFFA560E8);
 const Color _line = Color(0xFFE5E5E5);
 const Color _grey = Color(0xFF777777);
 const Color _tieInk = Color(0xFF1B2A41);
@@ -93,7 +92,7 @@ Color _color(String k) {
     case 'ddg':
       return const Color(0xFFE5484D);
     case 'ai':
-      return _purple;
+      return ZTheme.accent.value;
     default:
       return _grey;
   }
@@ -548,11 +547,11 @@ class _ZaState extends State<ZaScreen> {
                 i < step
                     ? const Icon(Icons.check_circle_rounded,
                         color: Color(0xFF08C49A), size: 18)
-                    : const SizedBox(
+                    : SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2.5, color: _purple)),
+                            strokeWidth: 2.5, color: ZTheme.accent.value)),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text(steps[i],
@@ -690,15 +689,15 @@ class _ZaState extends State<ZaScreen> {
     }
     if (busy) items.add(_thinking());
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF7F9FC),
       body: SafeArea(
         bottom: false,
         child: Column(children: [
           _header(),
           Expanded(
               child: loading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: _purple))
+                  ? Center(
+                      child: CircularProgressIndicator(color: ZTheme.accent.value))
                   : (msgs.isEmpty && !busy
                       ? _empty()
                       : ListView(
@@ -808,7 +807,7 @@ class _HistoryState extends State<_HistoryScreen> {
 
   Widget _body() {
     if (loading) {
-      return const Center(child: CircularProgressIndicator(color: _purple));
+      return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
     }
     if (failed) {
       return Center(
@@ -841,11 +840,11 @@ class _HistoryState extends State<_HistoryScreen> {
             padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             decoration: BoxDecoration(
                 color: cur ? const Color(0xFFF3E9FD) : Colors.white,
-                border: Border.all(color: cur ? _purple : _line, width: 2),
+                border: Border.all(color: cur ? ZTheme.accent.value : _line, width: 2),
                 borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              const Icon(Icons.chat_bubble_outline_rounded,
-                  color: _purple, size: 22),
+              Icon(Icons.chat_bubble_outline_rounded,
+                  color: ZTheme.accent.value, size: 22),
               const SizedBox(width: 12),
               Expanded(
                   child: Column(
@@ -1584,7 +1583,7 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
   Widget build(BuildContext context) {
     const grey = Color(0xFF6B6B80);
     const green = Color(0xFF2E9E5B);
-    const purple = Color(0xFF9B5DE5);
+    final purple = ZTheme.accent.value;
     Widget btn(IconData i, Color c, VoidCallback f) => IconButton(
         onPressed: f,
         icon: Icon(i, size: 20, color: c),
@@ -1600,10 +1599,10 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
         if (mounted) setState(() => copied = false);
       }),
       btn(vote == 1 ? Icons.thumb_up_alt_rounded : Icons.thumb_up_off_alt,
-          vote == 1 ? purple : grey,
+          vote == 1 ? ZTheme.accent.value : grey,
           () => setState(() => vote = vote == 1 ? 0 : 1)),
       btn(vote == -1 ? Icons.thumb_down_alt_rounded : Icons.thumb_down_off_alt,
-          vote == -1 ? purple : grey,
+          vote == -1 ? ZTheme.accent.value : grey,
           () => setState(() => vote = vote == -1 ? 0 : -1)),
     ]);
   }
