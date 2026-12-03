@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -590,7 +591,7 @@ class _ZaQuizState extends State<ZaQuiz> {
           border: Border.all(color: const Color(0xFFE3DAF5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.quiz_rounded, color: Color(0xFF9B5DE5)),
+          Icon(Icons.quiz_rounded, color: ZTheme.accent.value),
           const SizedBox(width: 8),
           Expanded(
               child: Text(title,
@@ -671,10 +672,10 @@ class _ZaQuizState extends State<ZaQuiz> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
               Text('${String.fromCharCode(65 + k)}.',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF9B5DE5))),
+                      color: ZTheme.accent.value)),
               const SizedBox(width: 10),
               Expanded(
                   child: GptMarkdown(text,
@@ -770,7 +771,7 @@ class _ZaFlashcardsState extends State<ZaFlashcards> {
           border: Border.all(color: const Color(0xFFE3DAF5))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.style_rounded, color: Color(0xFF9B5DE5)),
+          Icon(Icons.style_rounded, color: ZTheme.accent.value),
           const SizedBox(width: 8),
           Expanded(
               child: Text(title,
@@ -795,18 +796,18 @@ class _ZaFlashcardsState extends State<ZaFlashcards> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                       color: flipped
-                          ? const Color(0xFF9B5DE5)
+                          ? ZTheme.accent.value
                           : const Color(0xFFD9D2EA),
                       width: 1.6)),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(flipped ? 'ANSWER' : 'QUESTION',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1,
-                            color: Color(0xFF9B5DE5))),
+                            color: ZTheme.accent.value)),
                     const SizedBox(height: 10),
                     GptMarkdown(text,
                         textAlign: TextAlign.center,
