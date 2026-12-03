@@ -45,10 +45,33 @@ jobs:
           sh tools/nolint.sh
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
-      - run: flutter build apk --release
+      - name: Version
+        id: ver
+        run: echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - run: flutter build apk --release --build-number=${{ steps.ver.outputs.code }} --build-name=1.0.${{ steps.ver.outputs.code }}
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
       - uses: actions/upload-artifact@v4
         with:
           name: zing-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish update
+        if: "contains(github.event.head_commit.message, '[release]')"
+        env:
+          CI_TOKEN: ${{ secrets.CI_TOKEN }}
+          MSG: ${{ github.event.head_commit.message }}
+          CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          NOTES=$(printf '%s' "$MSG" | head -n1 | sed 's/\[release\]//g; s/\[force\]//g; s/^ *//; s/ *$//')
+          FORCE=0
+          case "$MSG" in *"[force]"*) FORCE=1;; esac
+          curl -sS --max-time 900 \
+            --form-string "token=$CI_TOKEN" \
+            --form-string "code=$CODE" \
+            --form-string "vname=1.0.$CODE" \
+            --form-string "notes=$NOTES" \
+            --form-string "force=$FORCE" \
+            -F "apk=@build/app/outputs/flutter-apk/app-release.apk" \
+            https://zingapp.alwaysdata.net/admin/ci_publish.php | tee out.json
+          echo
+          grep -q '"ok":true' out.json
