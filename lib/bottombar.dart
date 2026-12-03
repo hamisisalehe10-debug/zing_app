@@ -87,7 +87,7 @@ class ZingBottomBar extends StatelessWidget {
             _item(Icons.home_rounded, tr('Home', 'Nyumbani'), current == 0,
                 () => _home(context)),
             _item(Icons.auto_awesome_rounded,
-                tr('AI Assistant', 'Msaidizi wa AI'), current == 1,
+                tr('HaSwa AI', 'HaSwa AI'), current == 1,
                 () => _ai(context)),
             _item(Icons.menu_rounded, tr('More', 'Zaidi'), current == 2,
                 () => _more(context),

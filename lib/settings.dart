@@ -109,7 +109,7 @@ class _SState extends State<SettingsScreen> {
             Text(tr('Lessons stay in their original language.', 'Masomo yanabaki katika lugha yake ya asili.'),
                 style: zt(12, w: FontWeight.w600, c: const Color(0xFF6B7785))),
             const SizedBox(height: 26),
-            Text(tr('ZA voice', 'Sauti ya ZA'), style: zt(15, w: FontWeight.w900, c: _navy)),
+            Text(tr('HaSwa AI voice', 'Sauti ya HaSwa AI'), style: zt(15, w: FontWeight.w900, c: _navy)),
             const SizedBox(height: 10),
             _vopt('f', tr('Female', 'Kike')),
             _vopt('m', tr('Male', 'Kiume')),

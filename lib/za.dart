@@ -100,9 +100,9 @@ String _label(String k) {
     case 'ddg':
       return 'DuckDuckGo';
     case 'ai':
-      return tr('ZA answer', 'Jibu la ZA');
+      return tr('HaSwa AI answer', 'Jibu la HaSwa AI');
     default:
-      return 'ZA';
+      return 'HaSwa AI';
   }
 }
 
@@ -276,8 +276,8 @@ class _ZaState extends State<ZaScreen> {
       final e = _s(d['error']);
       m = _Msg.err(e.isNotEmpty
           ? e
-          : tr('I could not reach ZA. Check your internet and try again.',
-              'Sikuweza kufikia ZA. Angalia intaneti kisha jaribu tena.'));
+          : tr('I could not reach HaSwa AI. Check your internet and try again.',
+              'Sikuweza kufikia HaSwa AI. Angalia intaneti kisha jaribu tena.'));
     }
     setState(() {
       busy = false;
@@ -344,8 +344,8 @@ class _ZaState extends State<ZaScreen> {
       final e = _s(d['error']);
       m = _Msg.err(e.isNotEmpty
           ? e
-          : tr('I could not reach ZA. Check your internet and try again.',
-              'Sikuweza kufikia ZA. Angalia intaneti kisha jaribu tena.'));
+          : tr('I could not reach HaSwa AI. Check your internet and try again.',
+              'Sikuweza kufikia HaSwa AI. Angalia intaneti kisha jaribu tena.'));
     }
     setState(() {
       busy = false;
@@ -354,101 +354,160 @@ class _ZaState extends State<ZaScreen> {
     _toEnd(to: m.data != null ? m.key : null);
   }
 
+  Widget _hbtn(IconData ic, String tip, VoidCallback? on,
+          {bool primary = false}) =>
+      Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: Tooltip(
+          message: tip,
+          child: InkWell(
+            onTap: on,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                  color: primary ? _purple : const Color(0xFFF3ECFD),
+                  borderRadius: BorderRadius.circular(14)),
+              child: Icon(ic,
+                  size: 22,
+                  color: on == null
+                      ? _line
+                      : (primary ? Colors.white : _purple)),
+            ),
+          ),
+        ),
+      );
+
   Widget _header() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 4, 8),
+        padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
         child: Row(children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
-                color: _purple, borderRadius: BorderRadius.circular(14)),
+                gradient: const LinearGradient(
+                    colors: [Color(0xFFB57BEE), _purple],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(17),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x409B5DE5),
+                      blurRadius: 14,
+                      offset: Offset(0, 5))
+                ]),
             child: const Icon(Icons.auto_awesome_rounded,
-                color: Colors.white, size: 24),
+                color: Colors.white, size: 26),
           ),
           const SizedBox(width: 12),
           Expanded(
-              child:
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ZA', style: _t(24, w: FontWeight.w900)),
-            Text(tr('Zing AI helper', 'Msaidizi wa Zing AI'),
-                style: _t(13, c: _grey)),
-          ])),
-          IconButton(
-              tooltip: tr('ZA Live', 'ZA Live'),
-              onPressed: busy
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text('HaSwa AI',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _t(21, w: FontWeight.w900)),
+                Text(tr('Smart learning companion', 'Msaidizi wa kujifunza'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _t(12.5, c: _grey)),
+              ])),
+          _hbtn(
+              Icons.graphic_eq_rounded,
+              tr('Live voice', 'Sauti ya moja kwa moja'),
+              busy
                   ? null
                   : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const ZaLivePage())),
-              icon: Icon(Icons.graphic_eq_rounded,
-                  size: 28, color: busy ? _line : _navy)),
-          IconButton(
-              tooltip: tr('History', 'Historia'),
-              onPressed: busy ? null : _openHistory,
-              icon: Icon(Icons.history_rounded,
-                  size: 28, color: busy ? _line : _navy)),
-          IconButton(
-              tooltip: tr('New chat', 'Mazungumzo mapya'),
-              onPressed: busy ? null : _newChat,
-              icon: Icon(Icons.add_comment_rounded,
-                  size: 26, color: busy ? _line : _purple)),
+                      builder: (_) => const ZaLivePage()))),
+          _hbtn(Icons.history_rounded, tr('History', 'Historia'),
+              busy ? null : _openHistory),
+          _hbtn(Icons.add_comment_rounded, tr('New chat', 'Mazungumzo mapya'),
+              busy ? null : _newChat,
+              primary: true),
         ]),
       );
 
   Widget _empty() {
-    final ex = [
-      'What is photosynthesis?',
-      'Seli ni nini?',
-      'What is an atom?',
-      'Eleza mzunguko wa damu',
+    final ex = <List<Object>>[
+      [Icons.eco_rounded, 'What is photosynthesis?'],
+      [Icons.biotech_rounded, 'Seli ni nini?'],
+      [Icons.science_rounded, 'What is an atom?'],
+      [Icons.favorite_rounded, 'Eleza mzunguko wa damu'],
     ];
     return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 30, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
         children: [
           Center(
               child: Container(
-            width: 86,
-            height: 86,
-            decoration: BoxDecoration(
-                color: const Color(0xFFF3E9FD),
-                borderRadius: BorderRadius.circular(28)),
+            width: 104,
+            height: 104,
+            decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                    colors: [Color(0xFFF3E9FD), Color(0xFFE4D2FA)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight)),
             child: const Icon(Icons.auto_awesome_rounded,
-                color: _purple, size: 46),
+                color: _purple, size: 52),
           )),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Text(
               name.isEmpty
-                  ? tr('Ask me about your lessons',
-                      'Niulize kuhusu masomo yako')
-                  : tr('Hi $name, ask me about your lessons',
-                      'Habari $name, niulize kuhusu masomo yako'),
+                  ? tr('How can I help you today?', 'Nikusaidie nini leo?')
+                  : tr('Hi $name, how can I help you today?',
+                      'Habari $name, nikusaidie nini leo?'),
               textAlign: TextAlign.center,
-              style: _t(22, w: FontWeight.w900)),
+              style: _t(23, w: FontWeight.w900, h: 1.25)),
           const SizedBox(height: 8),
           Text(
-              tr('Ask me about any school subject. You can ask in English or Kiswahili.',
-                  'Niulize kuhusu somo lolote la shule. Unaweza kuuliza kwa Kiingereza au Kiswahili.'),
+              tr('Ask me about any school subject, your lessons or any question you have. English or Kiswahili.',
+                  'Niulize kuhusu somo lolote, masomo yako au swali lolote ulilonalo. Kiingereza au Kiswahili.'),
               textAlign: TextAlign.center,
-              style: _t(14.5, c: _grey, h: 1.4)),
-          const SizedBox(height: 22),
-          Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final e in ex)
-                  GestureDetector(
-                    onTap: () => _ask(e),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: _line, width: 2),
-                          borderRadius: BorderRadius.circular(18)),
-                      child: Text(e, style: _t(14, w: FontWeight.w700)),
-                    ),
-                  ),
-              ]),
+              style: _t(14.5, c: _grey, h: 1.45)),
+          const SizedBox(height: 26),
+          Text(tr('Try asking', 'Jaribu kuuliza'),
+              style: _t(13.5, w: FontWeight.w800, c: _grey)),
+          const SizedBox(height: 10),
+          for (final e in ex)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InkWell(
+                onTap: () => _ask(e[1] as String),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: const Color(0xFFEDE3FA), width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: Color(0x0F9B5DE5),
+                            blurRadius: 12,
+                            offset: Offset(0, 4))
+                      ]),
+                  child: Row(children: [
+                    Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                            color: const Color(0xFFF3ECFD),
+                            borderRadius: BorderRadius.circular(13)),
+                        child: Icon(e[0] as IconData,
+                            color: _purple, size: 22)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text(e[1] as String,
+                            style: _t(14.5, w: FontWeight.w700))),
+                    const Icon(Icons.north_east_rounded,
+                        color: _purple, size: 18),
+                  ]),
+                ),
+              ),
+            ),
         ]);
   }
 
@@ -500,10 +559,19 @@ class _ZaState extends State<ZaScreen> {
         alignment: Alignment.centerRight,
         child: Container(
           margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          decoration: BoxDecoration(
-              color: _purple, borderRadius: BorderRadius.circular(18)),
-          child: Text(t, style: _t(15.5, w: FontWeight.w700, c: Colors.white)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  colors: [Color(0xFFB57BEE), _purple],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight),
+              borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(20),
+                  topRight: Radius.circular(20),
+                  bottomLeft: Radius.circular(20),
+                  bottomRight: Radius.circular(6))),
+          child: Text(t,
+              style: _t(15.5, w: FontWeight.w600, c: Colors.white, h: 1.35)),
         ),
       );
 
@@ -521,60 +589,73 @@ class _ZaState extends State<ZaScreen> {
       );
 
   Widget _input() => Container(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-        decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: _line, width: 1))),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        color: Colors.white,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            IconButton(
-              onPressed: (busy || loading) ? null : _pickPhoto,
-              icon: const Icon(Icons.photo_camera_rounded, color: Color(0xFF9B5DE5), size: 26),
-            ),
-            Expanded(
-              child: TextField(
-                controller: ctl,
-                enabled: !busy && !loading,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 300,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _ask(),
-                style: _t(15.5),
-                decoration: InputDecoration(
-                  counterText: '',
-                  hintText: tr('Ask ZA a question…', 'Muulize ZA swali…'),
-                  hintStyle: _t(15, c: _grey),
-                  filled: true,
-                  fillColor: const Color(0xFFF5F5F5),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide.none),
+          Container(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+            decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: const Color(0xFFE2D4F7), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x149B5DE5),
+                      blurRadius: 16,
+                      offset: Offset(0, 4))
+                ]),
+            child: Row(children: [
+              IconButton(
+                onPressed: (busy || loading) ? null : _pickPhoto,
+                icon: const Icon(Icons.photo_camera_rounded,
+                    color: _purple, size: 24),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: ctl,
+                  enabled: !busy && !loading,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 300,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _ask(),
+                  style: _t(15.5),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    isDense: true,
+                    hintText:
+                        tr('Ask HaSwa AI a question…', 'Muulize HaSwa AI swali…'),
+                    hintStyle: _t(15, c: _grey),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 12),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: (busy || loading) ? null : () => _ask(),
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                    color: (busy || loading)
-                        ? const Color(0xFFD9C3F3)
-                        : _purple,
-                    shape: BoxShape.circle),
-                child: const Icon(Icons.arrow_upward_rounded,
-                    color: Colors.white, size: 26),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: (busy || loading) ? null : () => _ask(),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                          colors: (busy || loading)
+                              ? const [Color(0xFFE3D4F6), Color(0xFFD9C3F3)]
+                              : const [Color(0xFFB57BEE), _purple],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight)),
+                  child: const Icon(Icons.arrow_upward_rounded,
+                      color: Colors.white, size: 24),
+                ),
               ),
-            ),
-          ]),
-          const SizedBox(height: 4),
+            ]),
+          ),
+          const SizedBox(height: 6),
           Text(
-              tr('ZA is an AI and can make mistakes. Please research to be sure.',
-                  'ZA ni AI na inaweza kukosea. Tafadhali tafiti ili uhakikishe.'),
+              tr('HaSwa AI is an AI and can make mistakes. Please research to be sure.',
+                  'HaSwa AI ni AI na inaweza kukosea. Tafadhali tafiti ili uhakikishe.'),
               textAlign: TextAlign.center,
               style: _t(11.5, c: _grey)),
         ]),
@@ -699,8 +780,8 @@ class _HistoryState extends State<_HistoryScreen> {
     if (chats.isEmpty) return;
     final ok = await _confirm(
         tr('Delete all history?', 'Futa historia yote?'),
-        tr('All your ZA chats will be removed.',
-            'Mazungumzo yako yote ya ZA yataondolewa.'));
+        tr('All your HaSwa AI chats will be removed.',
+            'Mazungumzo yako yote ya HaSwa AI yataondolewa.'));
     if (!ok) return;
     try {
       await Api.post('/api/za.php', {'a': 'clear'});
@@ -728,8 +809,8 @@ class _HistoryState extends State<_HistoryScreen> {
           child: Padding(
               padding: const EdgeInsets.all(30),
               child: Text(
-                  tr('No chats yet. Ask ZA something and it will show up here.',
-                      'Bado hakuna mazungumzo. Muulize ZA kitu nayo itaonekana hapa.'),
+                  tr('No chats yet. Ask HaSwa AI something and it will show up here.',
+                      'Bado hakuna mazungumzo. Muulize HaSwa AI kitu nayo itaonekana hapa.'),
                   textAlign: TextAlign.center,
                   style: _t(15, c: _grey, h: 1.4))));
     }
@@ -1111,7 +1192,7 @@ class _Answer extends StatelessWidget {
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(bottom: 8),
         title: Text(
-            tr('How ZA found this', 'ZA ilivyopata jibu hili') +
+            tr('How HaSwa AI found this', 'HaSwa AI ilivyopata jibu hili') +
                 (ms.isEmpty ? '' : '  ·  ${ms}s'),
             style: _t(12.5, w: FontWeight.w700, c: _grey)),
         children: [
@@ -1143,7 +1224,7 @@ class _Answer extends StatelessWidget {
       case 'ddg':
         return 'DuckDuckGo';
       default:
-        return 'ZA';
+        return 'HaSwa AI';
     }
   }
 
@@ -1283,7 +1364,7 @@ class _Answer extends StatelessWidget {
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            title: Text(tr('What ZA read', 'Kilichosomwa na ZA'),
+            title: Text(tr('What HaSwa AI read', 'Kilichosomwa na HaSwa AI'),
                 style: _t(12.5, w: FontWeight.w700, c: _grey)),
             children: [for (final e in evidence) _partCard(e)],
           ),

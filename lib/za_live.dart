@@ -141,7 +141,7 @@ class _ZaLivePageState extends State<ZaLivePage>
   bool _live = true; // keep listening after ZA finishes talking
   bool _sw = false; // false = English, true = Kiswahili
   String _heard = '';
-  String _caption = 'Gusa duara uzungumze na ZA';
+  String _caption = 'Gusa duara uzungumze na HaSwa AI';
   int _gen = 0; // cancels old speaking loops
 
   @override
@@ -255,7 +255,7 @@ class _ZaLivePageState extends State<ZaLivePage>
     HapticFeedback.selectionClick();
     if (_state == _S.listening) {
       await _stopAll();
-      _set(_S.idle, 'Gusa duara uzungumze na ZA');
+      _set(_S.idle, 'Gusa duara uzungumze na HaSwa AI');
     } else {
       await _listen();
     }
@@ -339,7 +339,7 @@ class _ZaLivePageState extends State<ZaLivePage>
     if (r['ok'] == true && (r['say'] ?? '').toString().trim().isNotEmpty) {
       await _speak(r['say'].toString(), (r['lang'] ?? 'en').toString(), my);
     } else {
-      _set(_S.idle, (r['error'] ?? 'ZA ina tatizo kidogo. Jaribu tena.').toString());
+      _set(_S.idle, (r['error'] ?? 'HaSwa AI ina tatizo kidogo. Jaribu tena.').toString());
     }
   }
 
@@ -576,7 +576,7 @@ class _ZaLivePageState extends State<ZaLivePage>
                       onSubmitted: (_) => _send(),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'Uliza ZA...',
+                        hintText: 'Uliza HaSwa AI...',
                       ),
                     ),
                   ),
