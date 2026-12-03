@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'deck.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -368,7 +369,11 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                   const SizedBox(height: 12),
                   if (err != null)
                     Text(err!, style: _sp(14, FontWeight.w500, _mute)),
-                  for (final s in shown) _subCard(s, ac, tint),
+                  if (shown.isNotEmpty)
+                    ZCardDeck(
+                        key: const ValueKey('deck'),
+                        accent: ac,
+                        cards: [for (final s in shown) _subCard(s, ac, tint)]),
                   if (loading && shown.isEmpty)
                     Padding(
                         padding: const EdgeInsets.all(24),
