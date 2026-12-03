@@ -32,8 +32,13 @@ class NotifBell extends StatelessWidget {
             width: 46,
             height: 46,
             child: Stack(clipBehavior: Clip.none, children: [
-              const Center(
-                  child: Icon(Icons.notifications_rounded, size: 30, color: _teal)),
+              Center(
+                  child: Icon(
+                      n > 0
+                          ? Icons.notifications_rounded
+                          : Icons.notifications_none_rounded,
+                      size: 30,
+                      color: _teal)),
               if (n > 0)
                 Positioned(
                   right: 1,
