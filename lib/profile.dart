@@ -1,3 +1,7 @@
+import 'stats.dart';
+import 'bottombar.dart';
+import 'gate.dart';
+import 'lang.dart';
 import 'settings.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -150,101 +154,290 @@ class _ProfileState extends State<ProfileScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final me = widget.me;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: ListView(padding: EdgeInsets.zero, children: [
-        Container(
-          color: const Color(0xFFDDF4FF),
-          height: 300,
-          child: Stack(children: [
-            Positioned.fill(
-              child: pv > 0
-                  ? Center(child: ZAvatar(uid: me.id, pv: pv, svg: me.avatar, size: 190))
-                  : Padding(
-                      padding: const EdgeInsets.only(top: 40),
-                      child: SvgPicture.string(me.avatar, fit: BoxFit.contain, alignment: Alignment.bottomCenter),
-                    ),
-            ),
-            SafeArea(
-              child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, size: 32)),
-            ),
-              SafeArea(child: Align(alignment: Alignment.topRight, child: IconButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())), icon: const Icon(Icons.settings_rounded, size: 30)))),
-            Positioned(
-              bottom: 12,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: busy
-                    ? const CircularProgressIndicator()
-                    : ElevatedButton.icon(
-                        onPressed: _sheet,
-                        icon: const Icon(Icons.photo_camera_rounded),
-                        label: const Text('Change photo'),
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF1CB0F6),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                      ),
-              ),
-            ),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(me.name, style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text('JOINED ${me.joined}',
-                style: GoogleFonts.poppins(
-                    fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF999999))),
-            const SizedBox(height: 16),
-            Row(children: [
-              _count(following, 'Following'),
-              const SizedBox(width: 32),
-              _count(followers, 'Followers'),
-            ]),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: _country,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+  static const Color _ink = Color(0xFF1B2A41), _mute = Color(0xFF6B7785);
+
+  Future<void> _confirmLogout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('Log out?', 'Kutoka?')),
+        content: Text(tr('You can log in again anytime.',
+            'Unaweza kuingia tena wakati wowote.')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(tr('Cancel', 'Ghairi'))),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(tr('Log out', 'Toka'))),
+        ],
+      ),
+    );
+    if (ok == true) _logout();
+  }
+
+  Future<void> _logout() async {
+    await Api.post('/api/auth.php', {'action': 'logout'});
+    if (!mounted) return;
+    _toGate();
+  }
+
+  void _toGate() => Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const Gate()), (_) => false);
+
+  Widget _row(Color ac, IconData ic, String t, String sub, VoidCallback go) =>
+      InkWell(
+        onTap: go,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Row(children: [
+            Container(
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFE5E5E5), width: 2),
+                    color: Color.alphaBlend(ac.withAlpha(30), Colors.white),
                     borderRadius: BorderRadius.circular(16)),
-                child: Row(children: [
-                  Text(cc.isEmpty ? '\u{1F30D}' : flagOf(cc), style: const TextStyle(fontSize: 24)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(cc.isEmpty ? 'Choose your country' : (countries[cc] ?? cc),
-                        style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w800)),
-                  ),
-                  const Icon(Icons.chevron_right_rounded),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text('Overview', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 12),
-            Wrap(spacing: 12, runSpacing: 12, children: [
-              _tile(context, const Icon(Icons.local_fire_department, color: Color(0xFFFF9600), size: 30), '${me.streak} days', 'Day streak'),
-              _tile(context, const Icon(Icons.bolt, color: Color(0xFFFFC800), size: 30), '${me.xp}', 'Total XP'),
-              _tile(context, const ChargeIcon(size: 20), '${me.charges}', 'Charges'),
-              _tile(context, const Icon(Icons.check_circle, color: Color(0xFF58CC02), size: 28), '${me.lessons}', 'Lessons done'),
-              _tile(context, const Icon(Icons.star_rounded, color: Color(0xFFFFC800), size: 30), '${me.stars}', 'Stars'),
-              _tile(context, const Icon(Icons.menu_book_rounded, color: Color(0xFF1CB0F6), size: 28), '${me.subjects}', 'Subjects'),
-            ]),
-            const SizedBox(height: 24),
-            const Divider(),
-            const Center(child: PrivacyPolicyButton()),
-            const Center(child: DeleteAccountButton()),
-            const SizedBox(height: 24),
+                child: Icon(ic, color: ac, size: 28)),
+            const SizedBox(width: 16),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(t,
+                      style: GoogleFonts.poppins(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: _ink)),
+                  const SizedBox(height: 2),
+                  Text(sub,
+                      style: GoogleFonts.poppins(fontSize: 13.5, color: _mute)),
+                ])),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF8A97A6)),
           ]),
         ),
+      );
+
+  Widget _group(List<Widget> rows) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: const Color(0xFFE8EEF5)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 5))
+            ]),
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 88, endIndent: 18),
+            rows[i],
+          ],
+        ]),
+      );
+
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(26, 26, 26, 10),
+        child: Text(t,
+            style: GoogleFonts.poppins(
+                fontSize: 15, fontWeight: FontWeight.w600, color: _mute)),
+      );
+
+  Widget _avatar(Color ac) {
+    final me = widget.me;
+    return GestureDetector(
+      onTap: busy ? null : _sheet,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Container(
+            width: 150,
+            height: 150,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color.alphaBlend(ac.withAlpha(40), Colors.white)),
+            child: ClipOval(
+                child: pv > 0
+                    ? ZAvatar(uid: me.id, pv: pv, svg: me.avatar, size: 150)
+                    : SvgPicture.string(me.avatar,
+                        fit: BoxFit.cover, alignment: Alignment.bottomCenter))),
+        Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: Color(0x22000000), blurRadius: 8)
+                    ]),
+                child: busy
+                    ? Padding(
+                        padding: const EdgeInsets.all(11),
+                        child: CircularProgressIndicator(
+                            strokeWidth: 3, color: ac))
+                    : Icon(Icons.photo_camera_rounded, color: ac, size: 24))),
       ]),
     );
   }
+
+  Widget _page(BuildContext context, Color ac) {
+    final me = widget.me;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F9FC),
+      body: ListView(padding: EdgeInsets.zero, children: [
+        SafeArea(
+            bottom: false,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(40),
+                        child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                    colors: [ac, ac.withAlpha(190)])),
+                            child: const Icon(Icons.arrow_back_ios_new_rounded,
+                                color: Colors.white, size: 22)))))),
+        const SizedBox(height: 6),
+        Center(child: _avatar(ac)),
+        const SizedBox(height: 16),
+        Center(
+            child: Text(me.name,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                    fontSize: 26, fontWeight: FontWeight.w700, color: _ink))),
+        Center(
+            child: Text(tr('Student', 'Mwanafunzi'),
+                style: GoogleFonts.poppins(fontSize: 17, color: _mute))),
+        const SizedBox(height: 18),
+        Center(
+            child: ElevatedButton(
+                onPressed: _confirmLogout,
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: ac,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    minimumSize: const Size(230, 54),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18))),
+                child: Text(tr('Logout', 'Toka'),
+                    style: GoogleFonts.poppins(
+                        fontSize: 18, fontWeight: FontWeight.w600)))),
+        _label(tr('Account', 'Akaunti')),
+        _group([
+          _row(
+              ac,
+              Icons.badge_rounded,
+              tr('Personal information', 'Taarifa binafsi'),
+              tr('Name, email and account details',
+                  'Jina, email na taarifa za akaunti'),
+              () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => _PersonalInfo(me: me, ac: ac)))),
+          _row(
+              ac,
+              Icons.bar_chart_rounded,
+              tr('Learning statistics', 'Takwimu za kujifunza'),
+              tr('Your progress by subject', 'Maendeleo yako kwa kila somo'),
+              () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ZingStatsScreen()))),
+        ]),
+        _label(tr('Preferences', 'Mapendeleo')),
+        _group([
+          _row(
+              ac,
+              Icons.palette_rounded,
+              tr('Theme', 'Mandhari'),
+              tr('Colour and look', 'Rangi na muonekano'),
+              () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const ZingThemeScreen()))),
+          _row(
+              ac,
+              Icons.settings_rounded,
+              tr('Settings', 'Mipangilio'),
+              tr('App settings', 'Mipangilio ya app'),
+              () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SettingsScreen()))),
+
+        ]),
+        _label(tr('More', 'Zaidi')),
+        const Center(child: PrivacyPolicyButton()),
+        const Center(child: DeleteAccountButton()),
+        const SizedBox(height: 28),
+      ]),
+      bottomNavigationBar: const ZingBottomBar(current: 2),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ZTheme.ensureLoaded();
+    return ValueListenableBuilder<Color>(
+      valueListenable: ZTheme.accent,
+      builder: (_, ac, __) => _page(context, ac),
+    );
+  }
 }
+
+class _PersonalInfo extends StatelessWidget {
+  final Me me;
+  final Color ac;
+  const _PersonalInfo({required this.me, required this.ac});
+
+  Widget _r(String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 110,
+              child: Text(k,
+                  style: GoogleFonts.poppins(
+                      fontSize: 14, color: const Color(0xFF6B7785)))),
+          Expanded(
+              child: Text(v.isEmpty ? '\u2014' : v,
+                  style: GoogleFonts.poppins(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1B2A41)))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFF7F9FC),
+        appBar: AppBar(
+            backgroundColor: ac,
+            foregroundColor: Colors.white,
+            centerTitle: true,
+            title: Text(tr('Personal information', 'Taarifa binafsi'),
+                style: GoogleFonts.poppins(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white))),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Container(
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE8EEF5))),
+              child: Column(children: [
+                _r(tr('Name', 'Jina'), me.name),
+                const Divider(height: 1),
+                _r('Email', me.email),
+                const Divider(height: 1),
+                _r(tr('Joined', 'Alijiunga'), me.joined),
+              ])),
+          const SizedBox(height: 14),
+          Text(
+              tr('School and class will be added soon.',
+                  'Shule na darasa vitaongezwa hivi karibuni.'),
+              style: GoogleFonts.poppins(
+                  fontSize: 13, color: const Color(0xFF6B7785))),
+        ]),
+        bottomNavigationBar: const ZingBottomBar(current: 2),
+      );
+}
+
