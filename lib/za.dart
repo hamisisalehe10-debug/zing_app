@@ -1,3 +1,5 @@
+import 'package:google_fonts/google_fonts.dart';
+import 'stats.dart';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'dart:async';
@@ -17,6 +19,12 @@ const Color _navy = Color(0xFF101F35);
 const Color _purple = Color(0xFFA560E8);
 const Color _line = Color(0xFFE5E5E5);
 const Color _grey = Color(0xFF777777);
+const Color _tieInk = Color(0xFF1B2A41);
+const Color _tieMute = Color(0xFF6B7785);
+TextStyle _zp(double s,
+        {FontWeight w = FontWeight.w600, Color c = _tieInk, double? h}) =>
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c, height: h);
+
 const Map<String, String> _imgHeaders = {
   'User-Agent': 'Zing-ZA/1.0 (https://zingapp.alwaysdata.net)'
 };
@@ -354,7 +362,7 @@ class _ZaState extends State<ZaScreen> {
     _toEnd(to: m.data != null ? m.key : null);
   }
 
-  Widget _hbtn(IconData ic, String tip, VoidCallback? on,
+  Widget _hbtn(Color ac, IconData ic, String tip, VoidCallback? on,
           {bool primary = false}) =>
       Padding(
         padding: const EdgeInsets.only(left: 8),
@@ -362,41 +370,44 @@ class _ZaState extends State<ZaScreen> {
           message: tip,
           child: InkWell(
             onTap: on,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(40),
             child: Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                  color: primary ? _purple : const Color(0xFFF3ECFD),
-                  borderRadius: BorderRadius.circular(14)),
+                  shape: BoxShape.circle,
+                  color: primary
+                      ? null
+                      : Color.alphaBlend(ac.withAlpha(30), Colors.white),
+                  gradient: primary
+                      ? LinearGradient(colors: [ac, ac.withAlpha(190)])
+                      : null),
               child: Icon(ic,
                   size: 22,
                   color: on == null
                       ? _line
-                      : (primary ? Colors.white : _purple)),
+                      : (primary ? Colors.white : ac)),
             ),
           ),
         ),
       );
 
-  Widget _header() => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
+  Widget _header() {
+    ZTheme.ensureLoaded();
+    return ValueListenableBuilder<Color>(
+        valueListenable: ZTheme.accent,
+        builder: (_, ac, __) => _headerBody(ac));
+  }
+
+  Widget _headerBody(Color ac) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
         child: Row(children: [
           Container(
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                    colors: [Color(0xFFB57BEE), _purple],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight),
-                borderRadius: BorderRadius.circular(17),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Color(0x409B5DE5),
-                      blurRadius: 14,
-                      offset: Offset(0, 5))
-                ]),
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [ac, ac.withAlpha(190)])),
             child: const Icon(Icons.auto_awesome_rounded,
                 color: Colors.white, size: 26),
           ),
@@ -408,28 +419,32 @@ class _ZaState extends State<ZaScreen> {
                 Text('HaSwa AI',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _t(21, w: FontWeight.w900)),
+                    style: _zp(21, w: FontWeight.w700)),
                 Text(tr('Smart learning companion', 'Msaidizi wa kujifunza'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _t(12.5, c: _grey)),
+                    style: _zp(12.5, w: FontWeight.w400, c: _tieMute)),
               ])),
           _hbtn(
+              ac,
               Icons.graphic_eq_rounded,
               tr('Live voice', 'Sauti ya moja kwa moja'),
               busy
                   ? null
                   : () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const ZaLivePage()))),
-          _hbtn(Icons.history_rounded, tr('History', 'Historia'),
+          _hbtn(ac, Icons.history_rounded, tr('History', 'Historia'),
               busy ? null : _openHistory),
-          _hbtn(Icons.add_comment_rounded, tr('New chat', 'Mazungumzo mapya'),
-              busy ? null : _newChat,
+          _hbtn(ac, Icons.add_comment_rounded,
+              tr('New chat', 'Mazungumzo mapya'), busy ? null : _newChat,
               primary: true),
         ]),
       );
 
-  Widget _empty() {
+  Widget _empty() => ValueListenableBuilder<Color>(
+      valueListenable: ZTheme.accent, builder: (_, ac, __) => _emptyBody(ac));
+
+  Widget _emptyBody(Color ac) {
     final ex = <List<Object>>[
       [Icons.eco_rounded, 'What is photosynthesis?'],
       [Icons.biotech_rounded, 'Seli ni nini?'],
@@ -441,16 +456,13 @@ class _ZaState extends State<ZaScreen> {
         children: [
           Center(
               child: Container(
-            width: 104,
-            height: 104,
-            decoration: const BoxDecoration(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                    colors: [Color(0xFFF3E9FD), Color(0xFFE4D2FA)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight)),
+                gradient: LinearGradient(colors: [ac, ac.withAlpha(190)])),
             child: const Icon(Icons.auto_awesome_rounded,
-                color: _purple, size: 52),
+                color: Colors.white, size: 50),
           )),
           const SizedBox(height: 20),
           Text(
@@ -459,51 +471,50 @@ class _ZaState extends State<ZaScreen> {
                   : tr('Hi $name, how can I help you today?',
                       'Habari $name, nikusaidie nini leo?'),
               textAlign: TextAlign.center,
-              style: _t(23, w: FontWeight.w900, h: 1.25)),
+              style: _zp(23, w: FontWeight.w700, h: 1.25)),
           const SizedBox(height: 8),
           Text(
               tr('Ask me about any school subject, your lessons or any question you have. English or Kiswahili.',
                   'Niulize kuhusu somo lolote, masomo yako au swali lolote ulilonalo. Kiingereza au Kiswahili.'),
               textAlign: TextAlign.center,
-              style: _t(14.5, c: _grey, h: 1.45)),
+              style: _zp(14.5, w: FontWeight.w400, c: _tieMute, h: 1.45)),
           const SizedBox(height: 26),
           Text(tr('Try asking', 'Jaribu kuuliza'),
-              style: _t(13.5, w: FontWeight.w800, c: _grey)),
+              style: _zp(14, c: _tieMute)),
           const SizedBox(height: 10),
           for (final e in ex)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: InkWell(
                 onTap: () => _ask(e[1] as String),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                          color: const Color(0xFFEDE3FA), width: 1.5),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFFE8EEF5)),
                       boxShadow: const [
                         BoxShadow(
-                            color: Color(0x0F9B5DE5),
-                            blurRadius: 12,
-                            offset: Offset(0, 4))
+                            color: Color(0x14000000),
+                            blurRadius: 14,
+                            offset: Offset(0, 5))
                       ]),
                   child: Row(children: [
                     Container(
-                        width: 40,
-                        height: 40,
+                        width: 44,
+                        height: 44,
                         decoration: BoxDecoration(
-                            color: const Color(0xFFF3ECFD),
-                            borderRadius: BorderRadius.circular(13)),
-                        child: Icon(e[0] as IconData,
-                            color: _purple, size: 22)),
+                            color: Color.alphaBlend(
+                                ac.withAlpha(30), Colors.white),
+                            borderRadius: BorderRadius.circular(14)),
+                        child: Icon(e[0] as IconData, color: ac, size: 24)),
                     const SizedBox(width: 12),
                     Expanded(
                         child: Text(e[1] as String,
-                            style: _t(14.5, w: FontWeight.w700))),
-                    const Icon(Icons.north_east_rounded,
-                        color: _purple, size: 18),
+                            style: _zp(14.5))),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: Color(0xFF8A97A6)),
                   ]),
                 ),
               ),
@@ -555,23 +566,23 @@ class _ZaState extends State<ZaScreen> {
     );
   }
 
-  Widget _bubbleMe(String t) => Align(
-        alignment: Alignment.centerRight,
-        child: Container(
-          margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                  colors: [Color(0xFFB57BEE), _purple],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight),
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  topRight: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
-                  bottomRight: Radius.circular(6))),
-          child: Text(t,
-              style: _t(15.5, w: FontWeight.w600, c: Colors.white, h: 1.35)),
+  Widget _bubbleMe(String t) => ValueListenableBuilder<Color>(
+        valueListenable: ZTheme.accent,
+        builder: (_, ac, __) => Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [ac, ac.withAlpha(200)]),
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(22),
+                    topRight: Radius.circular(22),
+                    bottomLeft: Radius.circular(22),
+                    bottomRight: Radius.circular(6))),
+            child: Text(t,
+                style: _zp(15.5, c: Colors.white, h: 1.35)),
+          ),
         ),
       );
 
@@ -588,27 +599,29 @@ class _ZaState extends State<ZaScreen> {
         ]),
       );
 
-  Widget _input() => Container(
+  Widget _input() => ValueListenableBuilder<Color>(
+      valueListenable: ZTheme.accent, builder: (_, ac, __) => _inputBody(ac));
+
+  Widget _inputBody(Color ac) => Container(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-        color: Colors.white,
+        color: const Color(0xFFF7F9FC),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
             decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: const Color(0xFFE2D4F7), width: 1.5),
+                border: Border.all(color: const Color(0xFFE8EEF5)),
                 boxShadow: const [
                   BoxShadow(
-                      color: Color(0x149B5DE5),
-                      blurRadius: 16,
-                      offset: Offset(0, 4))
+                      color: Color(0x14000000),
+                      blurRadius: 14,
+                      offset: Offset(0, 5))
                 ]),
             child: Row(children: [
               IconButton(
                 onPressed: (busy || loading) ? null : _pickPhoto,
-                icon: const Icon(Icons.photo_camera_rounded,
-                    color: _purple, size: 24),
+                icon: Icon(Icons.photo_camera_rounded, color: ac, size: 24),
               ),
               Expanded(
                 child: TextField(
@@ -619,13 +632,14 @@ class _ZaState extends State<ZaScreen> {
                   maxLength: 300,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _ask(),
-                  style: _t(15.5),
+                  style: _zp(15.5, w: FontWeight.w500),
                   decoration: InputDecoration(
                     counterText: '',
                     isDense: true,
-                    hintText:
-                        tr('Ask HaSwa AI a question…', 'Muulize HaSwa AI swali…'),
-                    hintStyle: _t(15, c: _grey),
+                    hintText: tr('Ask HaSwa AI a question…',
+                        'Muulize HaSwa AI swali…'),
+                    hintStyle:
+                        _zp(15, w: FontWeight.w400, c: _tieMute),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 6, vertical: 12),
@@ -640,12 +654,12 @@ class _ZaState extends State<ZaScreen> {
                   height: 44,
                   decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                          colors: (busy || loading)
-                              ? const [Color(0xFFE3D4F6), Color(0xFFD9C3F3)]
-                              : const [Color(0xFFB57BEE), _purple],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight)),
+                      color: (busy || loading)
+                          ? Color.alphaBlend(ac.withAlpha(60), Colors.white)
+                          : null,
+                      gradient: (busy || loading)
+                          ? null
+                          : LinearGradient(colors: [ac, ac.withAlpha(190)])),
                   child: const Icon(Icons.arrow_upward_rounded,
                       color: Colors.white, size: 24),
                 ),
@@ -657,7 +671,7 @@ class _ZaState extends State<ZaScreen> {
               tr('HaSwa AI is an AI and can make mistakes. Please research to be sure.',
                   'HaSwa AI ni AI na inaweza kukosea. Tafadhali tafiti ili uhakikishe.'),
               textAlign: TextAlign.center,
-              style: _t(11.5, c: _grey)),
+              style: _zp(11.5, w: FontWeight.w400, c: _tieMute)),
         ]),
       );
 
