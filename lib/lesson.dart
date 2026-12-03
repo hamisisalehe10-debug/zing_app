@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'stats.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
@@ -83,6 +84,7 @@ class _LessonState extends State<LessonScreen> {
       return;
     }
     final ok = d['correct'] == true;
+    LStats.quiz(ok);
     var txt = (d['e'] ?? '').toString();
     var head = ok ? 'Great job!' : 'Not quite';
     if (isM) {

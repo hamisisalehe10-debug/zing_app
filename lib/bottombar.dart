@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'stats.dart';
 import 'api.dart';
 import 'chat.dart';
 import 'feed.dart';
@@ -51,21 +52,25 @@ class ZingBottomBar extends StatelessWidget {
 
   Widget _item(IconData icon, String label, bool on, VoidCallback onTap,
       {Widget? badge}) {
+    ZTheme.ensureLoaded();
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Stack(clipBehavior: Clip.none, children: [
-              Icon(icon, size: 30, color: on ? _b1 : _off),
-              if (badge != null) Positioned(right: -4, top: -2, child: badge),
+      child: ValueListenableBuilder<Color>(
+        valueListenable: ZTheme.accent,
+        builder: (_, ac, __) => InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Stack(clipBehavior: Clip.none, children: [
+                Icon(icon, size: 30, color: on ? ac : _off),
+                if (badge != null) Positioned(right: -4, top: -2, child: badge),
+              ]),
+              const SizedBox(height: 4),
+              Text(label,
+                  style: _p(12.5, on ? FontWeight.w700 : FontWeight.w500,
+                      on ? ac : _off)),
             ]),
-            const SizedBox(height: 4),
-            Text(label,
-                style: _p(12.5, on ? FontWeight.w700 : FontWeight.w500,
-                    on ? _b1 : _off)),
-          ]),
+          ),
         ),
       ),
     );
@@ -169,15 +174,17 @@ class _MoreSheet extends StatelessWidget {
                 width: 120,
                 height: 6,
                 decoration: BoxDecoration(
-                    color: _b1, borderRadius: BorderRadius.circular(3))),
+                    color: ZTheme.accent.value, borderRadius: BorderRadius.circular(3))),
             _row(Icons.menu_book_rounded, tr('Books', 'Vitabu'),
                 tr('Accessible digital textbooks', 'Vitabu vya kidijitali'),
                 () => _push(const BooksIntroScreen())),
             _row(Icons.science_rounded, tr('Experiments', 'Majaribio'),
                 tr('Virtual science labs', 'Maabara za kidijitali'), _soon),
+            _row(Icons.headphones_rounded, tr('Audio', 'Sauti'),
+                tr('Listen \u2022 Learn on the go', 'Sikiliza \u2022 Jifunze popote'), _soon),
             _row(Icons.bar_chart_rounded,
                 tr('Learning Statistics', 'Takwimu za Kujifunza'),
-                tr('Progress \u2022 Analytics', 'Maendeleo \u2022 Uchambuzi'), _soon),
+                tr('Progress \u2022 Analytics', 'Maendeleo \u2022 Uchambuzi'), () => _push(const ZingStatsScreen())),
             _row(Icons.chat_bubble_rounded, tr('Chat', 'Gumzo'),
                 tr('Message other learners', 'Wasiliana na wanafunzi wengine'),
                 () => _push(const ChatListScreen()),
@@ -203,6 +210,9 @@ class _MoreSheet extends StatelessWidget {
                 tr('Profile \u2022 Personal details \u2022 Logout',
                     'Wasifu \u2022 Taarifa binafsi \u2022 Toka'),
                 _profile),
+            _row(Icons.palette_rounded, tr('Theme', 'Mandhari'),
+                tr('Colour \u2022 Look', 'Rangi \u2022 Muonekano'),
+                () => _push(const ZingThemeScreen())),
             const SizedBox(height: 8),
           ]),
         ),
