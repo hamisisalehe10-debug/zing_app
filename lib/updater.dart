@@ -31,6 +31,7 @@ class Updater {
   }
 
   static Future<void> check(BuildContext context, {bool manual = false}) async {
+    if (const String.fromEnvironment('STORE') == 'play') return;
     if (_shown && !manual) return;
     try {
       final info = await PackageInfo.fromPlatform();
