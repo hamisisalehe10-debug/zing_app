@@ -14,7 +14,7 @@ const _red = Color(0xFFFF4B4B);
 const _grey = Color(0xFF777777);
 
 TextStyle _ts(double s, {FontWeight w = FontWeight.w700, Color c = const Color(0xFF3C3C3C)}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
 class LessonScreen extends StatefulWidget {
   final String subject, lessonId;

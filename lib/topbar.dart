@@ -137,13 +137,13 @@ class _TopState extends State<ZingTopBar> {
           const ChargeIcon(size: 48),
           const SizedBox(height: 12),
           Text('${m.charges} / ${m.max} charges',
-              style: GoogleFonts.nunito(fontSize: 24, fontWeight: FontWeight.w900)),
+              style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(
               'Starting a lesson uses ${m.cost} charges. One charge comes back every ${(m.every / 60).round()} minutes.'
               '${m.next > 0 ? ' Next one in ${(m.next / 60).ceil()} min.' : ' You are full!'}',
               textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w600)),
+              style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -152,7 +152,7 @@ class _TopState extends State<ZingTopBar> {
   @override
   Widget build(BuildContext context) {
     final m = me;
-    final st = GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w900);
+    final st = GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.w900);
     final flame = SizedBox(
       width: 30,
       height: 30,

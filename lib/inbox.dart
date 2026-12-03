@@ -12,7 +12,7 @@ const Color _line = Color(0xFFE5E5E5);
 const Color _red = Color(0xFFFF4B4B);
 
 TextStyle _f(double size, {FontWeight w = FontWeight.w700, Color c = _ink}) =>
-    GoogleFonts.nunito(fontSize: size, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c);
 
 /// Bell icon with a red unread number at its top-right corner. Use: const NotifBell()
 class NotifBell extends StatelessWidget {

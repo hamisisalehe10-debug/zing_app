@@ -23,7 +23,7 @@ class ZingApp extends StatelessWidget {
         theme: ThemeData(
           useMaterial3: true,
           colorSchemeSeed: const Color(0xFF08C49A),
-          textTheme: GoogleFonts.nunitoTextTheme(),
+          textTheme: GoogleFonts.poppinsTextTheme(),
         ),
         home: const GovSplash(),
       );

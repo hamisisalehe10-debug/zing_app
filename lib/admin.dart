@@ -8,7 +8,7 @@ const Color _grey = Color(0xFF8A97A6);
 const Color _red = Color(0xFFFF4B4B);
 
 TextStyle _f(double s, {FontWeight w = FontWeight.w700, Color c = _ink}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
 List<Map<String, dynamic>> _list(dynamic x) => (x as List? ?? [])
     .map((e) => Map<String, dynamic>.from(e as Map))

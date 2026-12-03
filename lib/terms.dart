@@ -49,7 +49,7 @@ class _TermsDialogState extends State<_TermsDialog> {
               child: Icon(Icons.check_circle, size: 18, color: _green)),
           Expanded(
               child: Text(t,
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                       fontSize: 15, fontWeight: FontWeight.w700, height: 1.3))),
         ]),
       );
@@ -58,7 +58,7 @@ class _TermsDialogState extends State<_TermsDialog> {
   Widget build(BuildContext context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(tr('Welcome to Zing!', 'Karibu Zing!'),
-            style: GoogleFonts.nunito(fontWeight: FontWeight.w900, fontSize: 24)),
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w900, fontSize: 24)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -66,10 +66,10 @@ class _TermsDialogState extends State<_TermsDialog> {
             children: [
               Text(
                   tr('Before you start, please read and accept the Zing Guidelines and our Privacy Policy.', 'Kabla ya kuanza, tafadhali soma na ukubali Miongozo ya Zing na Sera yetu ya Faragha.'),
-                  style: GoogleFonts.nunito(fontSize: 15, fontWeight: FontWeight.w600)),
+                  style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600)),
               const SizedBox(height: 14),
               Text(tr('Zing Guidelines', 'Miongozo ya Zing'),
-                  style: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w900)),
+                  style: GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
               _rule(tr('Be kind and respectful to everyone.', 'Kuwa mkarimu na mwenye heshima kwa kila mtu.')),
               _rule(tr('No bullying, hate or inappropriate posts and photos.', 'Hakuna uonevu, chuki wala machapisho na picha zisizofaa.')),
@@ -82,7 +82,7 @@ class _TermsDialogState extends State<_TermsDialog> {
                 onPressed: openPrivacy,
                 icon: const Icon(Icons.open_in_new, size: 18, color: _green),
                 label: Text(tr('Read the Privacy Policy', 'Soma Sera ya Faragha'),
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.poppins(
                         color: _green, fontWeight: FontWeight.w800, fontSize: 15)),
               ),
               CheckboxListTile(
@@ -92,7 +92,7 @@ class _TermsDialogState extends State<_TermsDialog> {
                 value: agree,
                 onChanged: (v) => setState(() => agree = v == true),
                 title: Text(tr('I agree to the Zing Guidelines and Privacy Policy', 'Nakubali Miongozo ya Zing na Sera ya Faragha'),
-                    style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w800)),
+                    style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w800)),
               ),
             ],
           ),
@@ -108,7 +108,7 @@ class _TermsDialogState extends State<_TermsDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               child: Text(tr('Continue', 'Endelea'),
-                  style: GoogleFonts.nunito(fontWeight: FontWeight.w900, fontSize: 17)),
+                  style: GoogleFonts.poppins(fontWeight: FontWeight.w900, fontSize: 17)),
             ),
           ),
         ],
@@ -124,7 +124,7 @@ class PrivacyPolicyButton extends StatelessWidget {
           onPressed: openPrivacy,
           icon: const Icon(Icons.privacy_tip_outlined, color: _green),
           label: Text('Privacy Policy',
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.poppins(
                   color: _green, fontWeight: FontWeight.w800, fontSize: 16)),
         ),
       );

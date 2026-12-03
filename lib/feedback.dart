@@ -10,7 +10,7 @@ const Color _grey = Color(0xFF8A97A6);
 const Color _gold = Color(0xFFFFC800);
 
 TextStyle _f(double s, {FontWeight w = FontWeight.w700, Color c = _ink}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen({super.key});

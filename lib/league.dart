@@ -74,7 +74,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
           if (locked) const Icon(Icons.lock_rounded, size: 18, color: Colors.white),
         ]),
         Text(_lgNames[i],
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: locked ? const Color(0xFFB5B5B5) : _lgCols[i])),
@@ -88,7 +88,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
           Icon(ic, size: 18, color: c),
           const SizedBox(width: 6),
           Text(t,
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.poppins(
                   fontSize: 14, fontWeight: FontWeight.w900, color: c)),
           const SizedBox(width: 10),
           Expanded(child: Container(height: 2, color: c.withOpacity(.35))),
@@ -104,13 +104,13 @@ class _LeagueScreenState extends State<LeagueScreen> {
             radius: 15,
             backgroundColor: _medals[rank - 1],
             child: Text('$rank',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     color: Colors.white, fontWeight: FontWeight.w900)))
         : SizedBox(
             width: 30,
             child: Text('$rank',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     color: _green, fontWeight: FontWeight.w900, fontSize: 17)));
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -132,10 +132,10 @@ class _LeagueScreenState extends State<LeagueScreen> {
             child: Text((r['name'] ?? '').toString(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     fontSize: 17, fontWeight: FontWeight.w800, color: _ink))),
         Text('${r['xp']} XP',
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.poppins(
                 fontSize: 16, fontWeight: FontWeight.w900, color: _grey)),
       ]),
     );
@@ -153,7 +153,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(err ?? 'Could not load the league.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(fontSize: 17, fontWeight: FontWeight.w800)),
+                style: GoogleFonts.poppins(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             TextButton(
                 onPressed: () {
@@ -193,7 +193,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 4),
             child: Text('${_lgNames[cur]} League',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     fontSize: 28, fontWeight: FontWeight.w900, color: _ink)),
           ),
           Padding(
@@ -202,7 +202,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
               const Icon(Icons.schedule_rounded, size: 20, color: _grey),
               const SizedBox(width: 6),
               Text(_left(secs),
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                       fontSize: 16, fontWeight: FontWeight.w900, color: _grey)),
             ]),
           ),
@@ -218,7 +218,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
               child: Text('Earn XP in lessons to climb the board!',
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.poppins(
                       fontSize: 15, fontWeight: FontWeight.w800, color: _green)),
             ),
           const SizedBox(height: 8),
@@ -263,7 +263,7 @@ class _Av extends StatelessWidget {
         alignment: Alignment.center,
         color: pal[uid % pal.length],
         child: Text(ini,
-            style: GoogleFonts.nunito(
+            style: GoogleFonts.poppins(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
                 fontSize: size * .45)));

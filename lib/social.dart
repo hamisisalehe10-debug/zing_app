@@ -6,7 +6,7 @@ const zLine = Color(0xFFE5E5E5);
 const zMute = Color(0xFF777777);
 
 TextStyle zf(double s, {FontWeight w = FontWeight.w700, Color c = const Color(0xFF3C3C3C)}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
 String ago(int ts) {
   final d = DateTime.now().millisecondsSinceEpoch ~/ 1000 - ts;

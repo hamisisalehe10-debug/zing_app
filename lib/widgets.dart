@@ -9,7 +9,7 @@ const kInk = Color(0xFF101F35);
 
 TextStyle zt(double size,
         {FontWeight w = FontWeight.w800, Color c = kInk, double? h}) =>
-    GoogleFonts.nunito(fontSize: size, fontWeight: w, color: c, height: h);
+    GoogleFonts.poppins(fontSize: size, fontWeight: w, color: c, height: h);
 
 class Raised extends StatelessWidget {
   final Widget child;

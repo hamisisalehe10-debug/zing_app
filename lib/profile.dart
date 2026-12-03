@@ -50,8 +50,8 @@ class _ProfileState extends State<ProfileScreen> {
   }
 
   Widget _count(int n, String t) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('$n', style: GoogleFonts.nunito(fontSize: 24, fontWeight: FontWeight.w900)),
-        Text(t, style: GoogleFonts.nunito(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
+        Text('$n', style: GoogleFonts.poppins(fontSize: 24, fontWeight: FontWeight.w900)),
+        Text(t, style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
       ]);
 
   void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -140,9 +140,9 @@ class _ProfileState extends State<ProfileScreen> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(big, style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(big, style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w900)),
             Text(small,
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF777777))),
           ]),
         ),
@@ -196,10 +196,10 @@ class _ProfileState extends State<ProfileScreen> {
         Padding(
           padding: const EdgeInsets.all(20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(me.name, style: GoogleFonts.nunito(fontSize: 28, fontWeight: FontWeight.w900)),
+            Text(me.name, style: GoogleFonts.poppins(fontSize: 28, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text('JOINED ${me.joined}',
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF999999))),
             const SizedBox(height: 16),
             Row(children: [
@@ -220,14 +220,14 @@ class _ProfileState extends State<ProfileScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(cc.isEmpty ? 'Choose your country' : (countries[cc] ?? cc),
-                        style: GoogleFonts.nunito(fontSize: 16, fontWeight: FontWeight.w800)),
+                        style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w800)),
                   ),
                   const Icon(Icons.chevron_right_rounded),
                 ]),
               ),
             ),
             const SizedBox(height: 20),
-            Text('Overview', style: GoogleFonts.nunito(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text('Overview', style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             Wrap(spacing: 12, runSpacing: 12, children: [
               _tile(context, const Icon(Icons.local_fire_department, color: Color(0xFFFF9600), size: 30), '${me.streak} days', 'Day streak'),

@@ -6,7 +6,7 @@ import 'topbar.dart';
 import 'bottombar.dart';
 
 TextStyle _st(double s, {FontWeight w = FontWeight.w700, Color c = const Color(0xFF3C3C3C)}) =>
-    GoogleFonts.nunito(fontSize: s, fontWeight: w, color: c);
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
 class SubjectScreen extends StatefulWidget {
   final String subjectKey, name;

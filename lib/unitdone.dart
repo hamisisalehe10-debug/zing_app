@@ -496,7 +496,7 @@ class _UnitState extends State<UnitCompleteScreen>
   }
 
   TextStyle _t(double size, {Color c = Colors.white, double ls = 0}) =>
-      GoogleFonts.nunito(
+      GoogleFonts.poppins(
           fontSize: size,
           fontWeight: FontWeight.w900,
           color: c,
@@ -528,7 +528,7 @@ class _UnitState extends State<UnitCompleteScreen>
         child: Transform.translate(
           offset: Offset(0, -(1 - b) * 140),
           child: Text(txt[i] == ' ' ? '\u00a0' : txt[i],
-              style: GoogleFonts.nunito(
+              style: GoogleFonts.poppins(
                   fontSize: 36,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,

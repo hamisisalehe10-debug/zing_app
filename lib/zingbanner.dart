@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 const Color _ink = Color(0xFF101F35);
 
-TextStyle _b(double size, {double ls = 0}) => GoogleFonts.nunito(
+TextStyle _b(double size, {double ls = 0}) => GoogleFonts.poppins(
     fontSize: size,
     fontWeight: FontWeight.w900,
     letterSpacing: ls,

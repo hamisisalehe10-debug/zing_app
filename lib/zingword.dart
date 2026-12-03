@@ -24,7 +24,7 @@ class ZingWord extends StatelessWidget {
               offset: Offset(0, -5 * math.max(0.0, math.sin(t * 2.4 - i * .7))),
               child: Text(
                 ch[i],
-                style: GoogleFonts.nunito(
+                style: GoogleFonts.poppins(
                     fontSize: size,
                     fontWeight: FontWeight.w900,
                     height: 1,
