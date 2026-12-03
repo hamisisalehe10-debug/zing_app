@@ -613,7 +613,7 @@ class _ZaState extends State<ZaScreen> {
           _input(),
         ]),
       ),
-      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 4),
+      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 1),
     );
   }
 }

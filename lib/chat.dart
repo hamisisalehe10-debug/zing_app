@@ -287,7 +287,7 @@ class _ChatListState extends State<ChatListScreen> {
           Expanded(child: _body()),
         ]),
       ),
-      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 3),
+      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 2),
     );
   }
 }

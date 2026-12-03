@@ -192,6 +192,6 @@ class _DashState extends State<DashboardScreen> {
       body = const Center(child: CircularProgressIndicator());
     }
     return Scaffold(
-      bottomNavigationBar: const ZingBottomBar(current: 0),backgroundColor: Colors.white, body: SafeArea(child: body));
+      bottomNavigationBar: const ZingBottomBar(current: 2),backgroundColor: Colors.white, body: SafeArea(child: body));
   }
 }

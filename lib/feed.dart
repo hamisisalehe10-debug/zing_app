@@ -337,7 +337,7 @@ class _FeedState extends State<FeedScreen> {
     }
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: const ZingBottomBar(current: 1),
+      bottomNavigationBar: const ZingBottomBar(current: 2),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _compose,
         backgroundColor: zTeal,

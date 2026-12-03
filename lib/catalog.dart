@@ -162,7 +162,6 @@ class _CatHomeState extends State<CatalogHomeScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text('HaSwa', style: _p(22, FontWeight.w800, _b1))),
-                const SizedBox(width: 48, height: 48, child: BooksButton()),
                 const SizedBox(width: 48, height: 48, child: NotifBell()),
               ]),
             ),

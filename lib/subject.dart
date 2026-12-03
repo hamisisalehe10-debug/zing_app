@@ -149,7 +149,7 @@ class _SubjectState extends State<SubjectScreen> {
       content = ListView(children: _units(c1, c2));
     }
     return Scaffold(
-      bottomNavigationBar: const ZingBottomBar(current: 0),
+      bottomNavigationBar: const ZingBottomBar(current: 2),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(children: [
