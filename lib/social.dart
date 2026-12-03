@@ -31,7 +31,7 @@ Map<String, String> avMap(dynamic v) =>
 const countries = <String, String>{
   'TZ': 'Tanzania', 'KE': 'Kenya', 'UG': 'Uganda', 'RW': 'Rwanda', 'BI': 'Burundi',
   'CD': 'DR Congo', 'ZM': 'Zambia', 'MW': 'Malawi', 'MZ': 'Mozambique', 'ZW': 'Zimbabwe',
-  'HaSwa AI': 'South Africa', 'NG': 'Nigeria', 'GH': 'Ghana', 'ET': 'Ethiopia', 'SO': 'Somalia',
+  'ZA': 'South Africa', 'NG': 'Nigeria', 'GH': 'Ghana', 'ET': 'Ethiopia', 'SO': 'Somalia',
   'SD': 'Sudan', 'EG': 'Egypt', 'MA': 'Morocco', 'DZ': 'Algeria', 'SN': 'Senegal',
   'CM': 'Cameroon', 'US': 'United States', 'CA': 'Canada', 'GB': 'United Kingdom',
   'FR': 'France', 'DE': 'Germany', 'IT': 'Italy', 'ES': 'Spain', 'NL': 'Netherlands',
