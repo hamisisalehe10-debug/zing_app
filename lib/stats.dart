@@ -102,6 +102,24 @@ class LStats {
     await p.setStringList('st_topics', l);
   }
 
+  static Future<Map<String, List<String>>> opens() async {
+    final p = await SharedPreferences.getInstance();
+    return {
+      'subs': p.getStringList('st_subs') ?? <String>[],
+      'topics': p.getStringList('st_topics') ?? <String>[],
+      'units': p.getStringList('st_units') ?? <String>[],
+    };
+  }
+
+  static Future<void> openUnit(String subject, int topic, String unit) async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList('st_units') ?? <String>[];
+    final e = '$subject|$topic|$unit';
+    if (l.contains(e)) return;
+    l.add(e);
+    await p.setStringList('st_units', l);
+  }
+
   static Future<List<int>> read() async {
     final p = await SharedPreferences.getInstance();
     return [
@@ -114,10 +132,10 @@ class LStats {
 
 class _Sub {
   final String name;
-  int done = 0, avail = 0, locked = 0;
-  bool loaded = false;
+  int covered = 0, active = 0, idle = 0, unitsOpen = 0, unitsTotal = 0;
+  final List<String> gaps = [];
   _Sub(this.name);
-  int get total => done + avail + locked;
+  int get total => covered + active + idle;
 }
 
 String _fmt(int s) {
@@ -129,7 +147,7 @@ String _fmt(int s) {
 
 // bubble
 Widget _stat(Color ac, Color tint, IconData ic, String big, String label,
-        String sub) =>
+        String sub, {Widget? extra}) =>
     Container(
       decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -169,6 +187,7 @@ Widget _stat(Color ac, Color tint, IconData ic, String big, String label,
               Text(label, style: _sp(12.5, FontWeight.w700, ac)),
               const SizedBox(height: 6),
               Text(sub, style: _sp(12.5, FontWeight.w400, _mute)),
+              if (extra != null) ...[const SizedBox(height: 12), extra],
             ]),
           ),
         ]),
@@ -185,23 +204,18 @@ class _ZingStatsState extends State<ZingStatsScreen> {
   final List<_Sub> subs = [];
   bool loading = true;
   String? err;
-  int secs = 0, qa = 0, qc = 0;
+  int secs = 0, qa = 0, qc = 0, topicsN = 0, subjN = 0;
   int _gen = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadOpened();
     _load();
   }
 
-  List<List<String>> openedSubs = [];
-
-  Future<void> _loadOpened() async {
-    final o = await LStats.opened();
-    if (!mounted) return;
-    setState(() => openedSubs = o);
-  }
+  List<Map<String, dynamic>> _items(dynamic v) => v is List
+      ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+      : <Map<String, dynamic>>[];
 
   Future<void> _load() async {
     final g = ++_gen;
@@ -213,14 +227,35 @@ class _ZingStatsState extends State<ZingStatsScreen> {
       });
     }
     final loc = await LStats.read();
+    final op = await LStats.opens();
+    final tops = op['topics'] ?? <String>[];
+    final units = op['units'] ?? <String>[];
+    final names = <String>{};
+    for (final e in tops) {
+      final i = e.indexOf('|');
+      if (i > 0) names.add(e.substring(0, i));
+    }
+    for (final e in op['subs'] ?? <String>[]) {
+      final i = e.indexOf('|');
+      if (i > 0) names.add(e.substring(i + 1));
+    }
+    if (!mounted || g != _gen) return;
+    setState(() {
+      secs = loc[0];
+      qa = loc[1];
+      qc = loc[2];
+      topicsN = tops.length;
+      subjN = names.length;
+    });
+    if (names.isEmpty) {
+      setState(() => loading = false);
+      return;
+    }
     final d = await Api.get('/api/catalog.php?a=subjects');
     if (!mounted || g != _gen) return;
     if (d['ok'] != true) {
       setState(() {
         loading = false;
-        secs = loc[0];
-        qa = loc[1];
-        qc = loc[2];
         err = (d['error'] ??
                 tr('Could not load subjects. Pull down to retry.',
                     'Imeshindwa kupakia masomo. Vuta chini kujaribu tena.'))
@@ -228,43 +263,35 @@ class _ZingStatsState extends State<ZingStatsScreen> {
       });
       return;
     }
-    setState(() {
-      secs = loc[0];
-      qa = loc[1];
-      qc = loc[2];
-    });
-    final items = d['items'] is List ? d['items'] as List : <dynamic>[];
-    for (final it in items) {
-      if (it is! Map) continue;
-      final m = Map<String, dynamic>.from(it);
+    for (final m in _items(d['items'])) {
+      final name = '${m['name']}';
+      if (!names.contains(name)) continue;
       final k = '${m['k']}';
-      final sub = _Sub('${m['name']}');
-      subs.add(sub);
-      if (mounted) setState(() {});
-      final res = await Future.wait([
-        for (var f = 1; f <= 4; f++)
-          Api.get('/api/path.php?s=${Uri.encodeComponent(k)}&f=$f'),
-      ]);
+      final sub = _Sub(name);
+      final r = await Api.get(
+          '/api/catalog.php?a=topics&s=${Uri.encodeComponent(k)}');
       if (!mounted || g != _gen) return;
-      for (final r in res) {
-        if (r['error'] != null || r['units'] is! List) continue;
-        for (final u in (r['units'] as List)) {
-          if (u is! Map || u['lessons'] is! List) continue;
-          for (final l in (u['lessons'] as List)) {
-            if (l is! Map) continue;
-            final st = '${l['state']}';
-            if (st == 'done') {
-              sub.done++;
-            } else if (st == 'current' || st == 'open') {
-              sub.avail++;
-            } else {
-              sub.locked++;
-            }
-          }
+      for (final t in _items(r['items'])) {
+        final id = int.tryParse('${t['id']}') ?? 0;
+        final n = int.tryParse('${t['n']}') ?? 0;
+        final opened = tops.contains('$name|$id');
+        final u = units.where((e) => e.startsWith('$name|$id|')).length;
+        sub.unitsTotal += n;
+        sub.unitsOpen += u > n ? n : u;
+        if (n == 0 && opened) {
+          sub.covered++;
+        } else if (n > 0 && u >= n) {
+          sub.covered++;
+        } else if (opened || u > 0) {
+          sub.active++;
+        } else {
+          sub.idle++;
+          if (sub.gaps.length < 3) sub.gaps.add('${t['title']}');
         }
       }
-      sub.loaded = true;
-      setState(() {});
+      if (sub.total > 0) {
+        setState(() => subs.add(sub));
+      }
     }
     if (mounted && g == _gen) setState(() => loading = false);
   }
@@ -288,8 +315,20 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         ]),
       );
 
+  Widget _tile(Color ac, Color tint, String big, String label) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+            color: tint, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(big, style: _sp(18, FontWeight.w800, _ink)),
+          const SizedBox(height: 2),
+          Text(label, style: _sp(11, FontWeight.w700, ac)),
+        ]),
+      );
+
   Widget _subCard(_Sub s, Color ac, Color tint) {
-    final pct = s.done / s.total;
+    final mid = Color.lerp(ac, Colors.white, 0.5)!;
+    final pct = s.unitsTotal == 0 ? 0.0 : s.unitsOpen / s.unitsTotal;
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
@@ -304,9 +343,25 @@ class _ZingStatsState extends State<ZingStatsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.name, style: _sp(18, FontWeight.w700, _ink)),
         const SizedBox(height: 2),
-        Text(tr('${s.total} lessons tracked', 'Masomo ${s.total} yanafuatiliwa'),
+        Text(tr('${s.total} topics tracked', 'Mada ${s.total} zinafuatiliwa'),
             style: _sp(13, FontWeight.w400, _mute)),
-        const SizedBox(height: 14),
+        if (s.gaps.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                  color: tint, borderRadius: BorderRadius.circular(14)),
+              child: Text(tr('Coverage gaps', 'Mapengo'),
+                  style: _sp(12, FontWeight.w700, ac))),
+          const SizedBox(height: 6),
+          Text(
+              tr('Priority topics: ${s.gaps.join(', ')}',
+                  'Mada za kipaumbele: ${s.gaps.join(', ')}'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: _sp(12.5, FontWeight.w400, _mute)),
+        ],
+        const SizedBox(height: 12),
         Row(children: [
           SizedBox(
               width: 96,
@@ -316,36 +371,44 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                     width: 96,
                     height: 96,
                     child: CircularProgressIndicator(
-                        value: pct,
+                        value: (s.covered + s.active) / s.total,
                         strokeWidth: 11,
                         backgroundColor: tint,
+                        valueColor: AlwaysStoppedAnimation<Color>(mid))),
+                SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: CircularProgressIndicator(
+                        value: s.covered / s.total,
+                        strokeWidth: 11,
+                        backgroundColor: Colors.transparent,
                         valueColor: AlwaysStoppedAnimation<Color>(ac))),
-                Text('${s.done}/${s.total}',
-                    style: _sp(16, FontWeight.w800, _ink)),
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('${s.covered}/${s.total}',
+                      style: _sp(16, FontWeight.w800, _ink)),
+                  Text(tr('COVERED', 'IMEKAMILIKA'),
+                      style: _sp(8.5, FontWeight.w700, _mute)),
+                ]),
               ])),
           const SizedBox(width: 16),
           Expanded(
               child: Column(children: [
-            _leg(ac, tr('Completed', 'Yamekamilika'), s.done, s.total, ac),
-            _leg(const Color(0xFFFFB020), tr('Available', 'Yanapatikana'),
-                s.avail, s.total, ac),
-            _leg(const Color(0xFFC5CED9), tr('Locked', 'Yamefungwa'), s.locked,
-                s.total, ac),
+            _leg(ac, tr('Covered', 'Yamekamilika'), s.covered, s.total, ac),
+            _leg(mid, tr('Active', 'Yanaendelea'), s.active, s.total, ac),
+            _leg(const Color(0xFFC5CED9), tr('Not started', 'Hayajaanza'),
+                s.idle, s.total, ac),
           ])),
         ]),
-        const SizedBox(height: 14),
-        ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-                value: pct,
-                minHeight: 10,
-                backgroundColor: tint,
-                valueColor: AlwaysStoppedAnimation<Color>(ac))),
-        const SizedBox(height: 6),
-        Text(
-            tr('${(pct * 100).toStringAsFixed(1)}% complete',
-                '${(pct * 100).toStringAsFixed(1)}% imekamilika'),
-            style: _sp(12.5, FontWeight.w600, ac)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+              child: _tile(ac, tint, '${(pct * 100).toStringAsFixed(1)}%',
+                  tr('SUBJECT PROGRESS', 'MAENDELEO'))),
+          const SizedBox(width: 10),
+          Expanded(
+              child: _tile(ac, tint, '${s.covered}/${s.total}',
+                  tr('COVERAGE DEPTH', 'KINA CHA UFUNIKAJI'))),
+        ]),
       ]),
     );
   }
@@ -355,21 +418,15 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         valueListenable: ZTheme.accent,
         builder: (_, ac, __) {
           final tint = Color.alphaBlend(ac.withAlpha(28), Colors.white);
-          int done = 0, started = 0;
-          for (final s in subs) {
-            done += s.done;
-            if (s.done > 0) started++;
-          }
           final avg = qa == 0 ? null : (qc * 100 / qa);
-          final shown = subs.where((s) => s.loaded && s.total > 0).toList();
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: const Color(0xFFF7F9FC),
             appBar: AppBar(
               backgroundColor: ac,
               foregroundColor: Colors.white,
               centerTitle: true,
               title: Text(tr('Learning Statistics', 'Takwimu za Kujifunza'),
-                  style: _sp(20, FontWeight.w700, Colors.white)),
+                  style: _sp(18, FontWeight.w700, Colors.white)),
             ),
             body: RefreshIndicator(
               onRefresh: _load,
@@ -382,20 +439,21 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                         child: _stat(
                             ac,
                             tint,
-                            Icons.check_circle_rounded,
-                            '$done',
-                            tr('LESSONS COMPLETED', 'MASOMO YALIYOKAMILIKA'),
-                            tr('Finished lessons.', 'Masomo uliyomaliza.'))),
+                            Icons.auto_stories_rounded,
+                            '$topicsN',
+                            tr('TOPICS OPENED', 'MADA ZILIZOFUNGULIWA'),
+                            tr('Topics you have opened.',
+                                'Mada ulizozifungua.'))),
                     const SizedBox(width: 12),
                     Expanded(
                         child: _stat(
                             ac,
                             tint,
                             Icons.menu_book_rounded,
-                            '$started',
-                            tr('SUBJECTS STARTED', 'MASOMO YALIYOANZWA'),
-                            tr('Subjects with progress.',
-                                'Masomo yenye maendeleo.'))),
+                            '$subjN',
+                            tr('SUBJECTS OPENED', 'MASOMO YALIYOFUNGULIWA'),
+                            tr('Subjects reached at least once.',
+                                'Masomo uliyoyafikia angalau mara moja.'))),
                   ]),
                   const SizedBox(height: 12),
                   Row(children: [
@@ -416,84 +474,50 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                             Icons.edit_note_rounded,
                             '$qa',
                             tr('QUIZ ANSWERS', 'MAJIBU YA QUIZ'),
-                            tr('Lesson quiz answers.',
-                                'Majibu ya quiz za masomo.'))),
+                            tr('Quiz answers you gave.',
+                                'Majibu ya quiz uliyotoa.'))),
                   ]),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                        color: tint, borderRadius: BorderRadius.circular(22)),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                              avg == null
-                                  ? '\u2014'
-                                  : '${avg.toStringAsFixed(1)}%',
-                              style: _sp(30, FontWeight.w800, _ink)),
-                          const SizedBox(height: 4),
-                          Text(tr('AVERAGE QUIZ SCORE', 'WASTANI WA ALAMA'),
-                              style: _sp(12.5, FontWeight.w700, ac)),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: LinearProgressIndicator(
-                                  value: avg == null ? 0 : avg / 100,
-                                  minHeight: 10,
-                                  backgroundColor: Colors.white,
-                                  valueColor:
-                                      AlwaysStoppedAnimation<Color>(ac))),
-                        ]),
-                  ),
+                  _stat(
+                      ac,
+                      tint,
+                      Icons.bar_chart_rounded,
+                      avg == null ? '\u2014' : '${avg.toStringAsFixed(1)}%',
+                      tr('AVERAGE QUIZ SCORE', 'WASTANI WA ALAMA'),
+                      tr('Average score from quizzes.',
+                          'Wastani wa alama za quiz.'),
+                      extra: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                              value: avg == null ? 0 : avg / 100,
+                              minHeight: 10,
+                              backgroundColor: Colors.white,
+                              valueColor: AlwaysStoppedAnimation<Color>(ac)))),
                   const SizedBox(height: 22),
                   Text(tr('Subjects', 'Masomo'),
                       style: _sp(20, FontWeight.w800, _ink)),
                   const SizedBox(height: 12),
-                  if (openedSubs.isNotEmpty) ...[
-                    for (final o in openedSubs)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                            color: tint,
-                            borderRadius: BorderRadius.circular(18)),
-                        child: Row(children: [
-                          Icon(Icons.menu_book_rounded, color: ac, size: 22),
-                          const SizedBox(width: 12),
-                          Expanded(
-                              child: Text(o[0],
-                                  style: _sp(14.5, FontWeight.w700, _ink))),
-                          Text(
-                              tr('${o[1]} topics opened',
-                                  'Mada ${o[1]} zimefunguliwa'),
-                              style: _sp(12.5, FontWeight.w500, _mute)),
-                        ]),
-                      ),
-                    const SizedBox(height: 6),
-                  ],
-
                   if (err != null)
                     Text(err!, style: _sp(14, FontWeight.w500, _mute)),
-                  if (shown.isNotEmpty)
+                  if (subs.isNotEmpty)
                     ZCardDeck(
-                        key: const ValueKey('deck'),
+                        key: ValueKey('deck${subs.length}'),
                         accent: ac,
-                        cards: [for (final s in shown) _subCard(s, ac, tint)]),
-                  if (loading && shown.isEmpty)
+                        cards: [for (final s in subs) _subCard(s, ac, tint)]),
+                  if (loading && subs.isEmpty)
                     Padding(
                         padding: const EdgeInsets.all(24),
                         child: Center(
                             child: CircularProgressIndicator(color: ac))),
-                  if (!loading && shown.isEmpty && err == null && openedSubs.isEmpty)
+                  if (!loading && subs.isEmpty && err == null)
                     Text(
-                        tr('No lesson progress to show yet.',
-                            'Bado hakuna maendeleo ya kuonyesha.'),
+                        tr('Open a subject and a topic to start tracking your progress.',
+                            'Fungua somo na mada ili kuanza kufuatilia maendeleo yako.'),
                         style: _sp(14, FontWeight.w500, _mute)),
                   const SizedBox(height: 10),
                   Text(
-                      tr('Time in app and quiz answers are counted on this phone, from this update onward.',
-                          'Muda na majibu ya quiz vinahesabiwa kwenye simu hii, kuanzia update hii.'),
+                      tr('Time in app, topics and quiz answers are counted on this phone, from this update onward.',
+                          'Muda, mada na majibu ya quiz vinahesabiwa kwenye simu hii, kuanzia update hii.'),
                       style: _sp(12, FontWeight.w400, _mute)),
                   const SizedBox(height: 20),
                 ],

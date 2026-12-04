@@ -198,6 +198,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
   @override
   void initState() {
     super.initState();
+    LStats.openSubject(widget.k, widget.name);
     _load();
   }
 
@@ -262,6 +263,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
   }
 
   void _open(Map<String, dynamic> t) {
+    LStats.openTopic(widget.name, (t['id'] as num?)?.toInt() ?? 0);
     final nu = (t['n'] as num?)?.toInt() ?? 0;
     if (nu > 0) {
       Navigator.of(context).push(MaterialPageRoute<void>(

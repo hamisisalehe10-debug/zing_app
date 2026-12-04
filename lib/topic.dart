@@ -82,6 +82,7 @@ class _TopicState extends State<TopicScreen> {
   }
 
   Future<void> _loadUnit(int i) async {
+    LStats.openUnit(widget.subjectName, widget.id, '${units[i]['id']}');
     setState(() {
       cur = i;
       unitLoading = true;
@@ -451,7 +452,12 @@ class _QuizCardState extends State<_QuizCard> {
         const SizedBox(height: 10),
         for (var i = 0; i < o.length; i++)
           GestureDetector(
-            onTap: sel >= 0 ? null : () => setState(() => sel = i),
+            onTap: sel >= 0
+                ? null
+                : () {
+                    setState(() => sel = i);
+                    LStats.quiz(i == a);
+                  },
             child: Container(
               width: double.infinity,
               margin: const EdgeInsets.only(bottom: 8),
