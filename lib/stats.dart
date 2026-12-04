@@ -118,26 +118,52 @@ String _fmt(int s) {
   return '${s}s';
 }
 
+// bubble
 Widget _stat(Color ac, Color tint, IconData ic, String big, String label,
         String sub) =>
     Container(
-      padding: const EdgeInsets.all(16),
-      decoration:
-          BoxDecoration(color: tint, borderRadius: BorderRadius.circular(22)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-                color: ac, borderRadius: BorderRadius.circular(14)),
-            child: Icon(ic, color: Colors.white, size: 26)),
-        const SizedBox(height: 14),
-        Text(big, style: _sp(30, FontWeight.w800, _ink)),
-        const SizedBox(height: 4),
-        Text(label, style: _sp(12.5, FontWeight.w700, ac)),
-        const SizedBox(height: 6),
-        Text(sub, style: _sp(12.5, FontWeight.w400, _mute)),
-      ]),
+      decoration: BoxDecoration(
+          gradient: LinearGradient(
+              colors: [Colors.white, tint],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE8EEF5)),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))
+          ]),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(children: [
+          Positioned(
+              top: -34,
+              right: -34,
+              child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: ac.withAlpha(22)))),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                      color: ac, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(ic, color: Colors.white, size: 26)),
+              const SizedBox(height: 14),
+              Text(big, style: _sp(30, FontWeight.w800, _ink)),
+              const SizedBox(height: 4),
+              Text(label, style: _sp(12.5, FontWeight.w700, ac)),
+              const SizedBox(height: 6),
+              Text(sub, style: _sp(12.5, FontWeight.w400, _mute)),
+            ]),
+          ),
+        ]),
+      ),
     );
 
 class ZingStatsScreen extends StatefulWidget {
