@@ -18,6 +18,14 @@ class ZingApp extends StatelessWidget {
   const ZingApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
+        builder: (context, child) {
+          final sc = MediaQuery.textScalerOf(context).scale(10) / 10;
+          return MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(sc * 0.85)),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         title: 'HaSwa',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
