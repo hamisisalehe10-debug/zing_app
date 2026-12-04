@@ -1,3 +1,4 @@
+import 'geo_picker.dart';
 import 'stats.dart';
 import 'bottombar.dart';
 import 'gate.dart';
@@ -383,12 +384,61 @@ class _ProfileState extends State<ProfileScreen> {
   }
 }
 
-class _PersonalInfo extends StatelessWidget {
+class _PersonalInfo extends StatefulWidget {
   final Me me;
   final Color ac;
   const _PersonalInfo({required this.me, required this.ac});
+  @override
+  State<_PersonalInfo> createState() => _PersonalInfoState();
+}
 
-  Widget _r(String k, String v) => Padding(
+class _PersonalInfoState extends State<_PersonalInfo> {
+  bool _loaded = false, _saving = false;
+  String _r0 = '', _d0 = '', _s0 = '';
+  String _reg = '', _dis = '', _sch = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final d = await Api.get('/api/schoolinfo.php?a=get');
+    if (!mounted) return;
+    setState(() {
+      if (d['ok'] == true) {
+        _r0 = (d['region'] ?? '').toString();
+        _d0 = (d['district'] ?? '').toString();
+        _s0 = (d['school'] ?? '').toString();
+        _reg = _r0;
+        _dis = _d0;
+        _sch = _s0;
+      }
+      _loaded = true;
+    });
+  }
+
+  void _msg(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  Future<void> _save() async {
+    if (_reg.isEmpty || _dis.isEmpty || _sch.trim().isEmpty) {
+      _msg(tr('Choose region, district and school',
+          'Chagua mkoa, wilaya na shule'));
+      return;
+    }
+    setState(() => _saving = true);
+    final d = await Api.post('/api/schoolinfo.php?a=save',
+        {'region': _reg, 'district': _dis, 'school': _sch.trim()});
+    if (!mounted) return;
+    setState(() => _saving = false);
+    _msg(d['ok'] == true
+        ? tr('Saved', 'Imehifadhiwa')
+        : (d['error'] ?? 'Error').toString());
+  }
+
+  Widget _kv(String k, String v) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
@@ -405,11 +455,16 @@ class _PersonalInfo extends StatelessWidget {
         ]),
       );
 
+  BoxDecoration get _card => BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xFFE8EEF5)));
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFF7F9FC),
         appBar: AppBar(
-            backgroundColor: ac,
+            backgroundColor: widget.ac,
             foregroundColor: Colors.white,
             centerTitle: true,
             title: Text(tr('Personal information', 'Taarifa binafsi'),
@@ -419,25 +474,56 @@ class _PersonalInfo extends StatelessWidget {
                     color: Colors.white))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Container(
-              decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFE8EEF5))),
+              decoration: _card,
               child: Column(children: [
-                _r(tr('Name', 'Jina'), me.name),
+                _kv(tr('Name', 'Jina'), widget.me.name),
                 const Divider(height: 1),
-                _r('Email', me.email),
+                _kv('Email', widget.me.email),
                 const Divider(height: 1),
-                _r(tr('Joined', 'Alijiunga'), me.joined),
+                _kv(tr('Joined', 'Alijiunga'), widget.me.joined),
+                const Divider(height: 1),
+                _kv(tr('Level', 'Kiwango'), 'Lower Secondary'),
               ])),
           const SizedBox(height: 14),
-          Text(
-              tr('School and class will be added soon.',
-                  'Shule na darasa vitaongezwa hivi karibuni.'),
-              style: GoogleFonts.poppins(
-                  fontSize: 13, color: const Color(0xFF6B7785))),
+          Container(
+              decoration: _card,
+              padding: const EdgeInsets.all(18),
+              child: !_loaded
+                  ? const Center(
+                      child: Padding(
+                          padding: EdgeInsets.all(20),
+                          child: CircularProgressIndicator()))
+                  : GeoPicker(
+                      region: _r0,
+                      district: _d0,
+                      school: _s0,
+                      onChanged: (r, d, s) {
+                        _reg = r;
+                        _dis = d;
+                        _sch = s;
+                      })),
+          const SizedBox(height: 14),
+          SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: widget.ac,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18))),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : Text(tr('Save', 'Hifadhi'),
+                          style: GoogleFonts.poppins(
+                              fontSize: 17, fontWeight: FontWeight.w600)))),
+          const SizedBox(height: 24),
         ]),
         bottomNavigationBar: const ZingBottomBar(current: 2),
       );
 }
-
