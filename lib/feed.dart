@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
@@ -167,13 +168,13 @@ class _FeedState extends State<FeedScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
               color: const Color(0xFFF3FBF8),
-              border: Border.all(color: zTeal, width: 2),
+              border: Border.all(color: ZTheme.accent.value, width: 2),
               borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
-            const Icon(Icons.edit_rounded, color: zTeal),
+            Icon(Icons.edit_rounded, color: ZTheme.accent.value),
             const SizedBox(width: 12),
             Expanded(child: Text('What did you learn today?', style: zf(16, c: zMute))),
-            Text('POST', style: zf(14, w: FontWeight.w900, c: zTeal)),
+            Text('POST', style: zf(14, w: FontWeight.w900, c: ZTheme.accent.value)),
           ]),
         ),
       );
@@ -218,7 +219,7 @@ class _FeedState extends State<FeedScreen> {
           if (!mine && !fol)
             TextButton(
               onPressed: () => _follow(p),
-              child: Text('Follow', style: zf(14, w: FontWeight.w900, c: const Color(0xFF1CB0F6))),
+              child: Text('Follow', style: zf(14, w: FontWeight.w900, c: ZTheme.accent.value)),
             ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_horiz, color: zMute),
@@ -239,7 +240,7 @@ class _FeedState extends State<FeedScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: const Color(0xFFE6FBF5), borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              const Icon(Icons.menu_book_rounded, color: zTeal),
+              Icon(Icons.menu_book_rounded, color: ZTheme.accent.value),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -288,8 +289,8 @@ class _FeedState extends State<FeedScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         decoration: BoxDecoration(
-          color: on ? zTeal : Colors.white,
-          border: Border.all(color: on ? zTeal : zLine, width: 2),
+          color: on ? ZTheme.accent.value : Colors.white,
+          border: Border.all(color: on ? ZTheme.accent.value : zLine, width: 2),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(label, style: zf(14, w: FontWeight.w800, c: on ? Colors.white : zMute)),
@@ -340,7 +341,7 @@ class _FeedState extends State<FeedScreen> {
       bottomNavigationBar: const ZingBottomBar(current: 2),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _compose,
-        backgroundColor: zTeal,
+        backgroundColor: ZTheme.accent.value,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.edit_rounded),
         label: Text('Post', style: zf(16, w: FontWeight.w900, c: Colors.white)),
@@ -350,7 +351,7 @@ class _FeedState extends State<FeedScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
             child: Row(children: [
-              const Icon(Icons.public_rounded, color: zTeal, size: 34),
+              Icon(Icons.public_rounded, color: ZTheme.accent.value, size: 34),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -360,7 +361,7 @@ class _FeedState extends State<FeedScreen> {
               ),
               IconButton(
                 onPressed: _find,
-                icon: const Icon(Icons.person_add_alt_1_rounded, color: zTeal, size: 28),
+                icon: Icon(Icons.person_add_alt_1_rounded, color: ZTheme.accent.value, size: 28),
               ),
             ]),
           ),
@@ -382,7 +383,7 @@ class _FeedState extends State<FeedScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1CB0F6),
+                          color: ZTheme.accent.value,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
                         ),
@@ -485,7 +486,7 @@ class _ComposeState extends State<_Compose> {
             child: ElevatedButton(
               onPressed: busy ? null : _send,
               style: ElevatedButton.styleFrom(
-                backgroundColor: zTeal,
+                backgroundColor: ZTheme.accent.value,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -600,7 +601,7 @@ class _CommentsState extends State<_Comments> {
               ),
             ),
           ),
-          IconButton(onPressed: busy ? null : _send, icon: const Icon(Icons.send_rounded, color: zTeal)),
+          IconButton(onPressed: busy ? null : _send, icon: Icon(Icons.send_rounded, color: ZTheme.accent.value)),
         ]),
       ),
     ]);

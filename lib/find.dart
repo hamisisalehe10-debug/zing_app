@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
@@ -84,13 +85,13 @@ class _FindState extends State<FindScreen> {
         child: ElevatedButton(
           onPressed: () => _follow(x),
           style: ElevatedButton.styleFrom(
-            backgroundColor: fol ? Colors.white : zTeal,
-            foregroundColor: fol ? zTeal : Colors.white,
+            backgroundColor: fol ? Colors.white : ZTheme.accent.value,
+            foregroundColor: fol ? ZTheme.accent.value : Colors.white,
             elevation: 0,
-            side: const BorderSide(color: zTeal, width: 2),
+            side: BorderSide(color: ZTheme.accent.value, width: 2),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: Text(fol ? 'Following' : 'Follow', style: zf(13, w: FontWeight.w900, c: fol ? zTeal : Colors.white)),
+          child: Text(fol ? 'Following' : 'Follow', style: zf(13, w: FontWeight.w900, c: fol ? ZTheme.accent.value : Colors.white)),
         ),
       ),
     );

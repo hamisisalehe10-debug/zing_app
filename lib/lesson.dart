@@ -192,7 +192,7 @@ class _LessonState extends State<LessonScreen> {
 
   Widget _opt(String text, String st, VoidCallback? onTap, {String sub = '', Color? accent}) {
     Color bc = const Color(0xFFE5E5E5), bg = Colors.white;
-    if (st == 'sel') { bc = const Color(0xFF1CB0F6); bg = const Color(0xFFDDF4FF); }
+    if (st == 'sel') { bc = ZTheme.accent.value; bg = Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white); }
     if (st == 'good') { bc = _green; bg = const Color(0xFFD7FFB8); }
     if (st == 'bad') { bc = _red; bg = const Color(0xFFFFDFE0); }
     if (accent != null && st == '') bc = accent;

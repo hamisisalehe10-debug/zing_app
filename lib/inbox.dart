@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,7 +39,7 @@ class NotifBell extends StatelessWidget {
                           ? Icons.notifications_rounded
                           : Icons.notifications_none_rounded,
                       size: 30,
-                      color: _teal)),
+                      color: ZTheme.accent.value)),
               if (n > 0)
                 Positioned(
                   right: 1,
@@ -104,7 +105,7 @@ IconData _kindIcon(Map<String, dynamic> m) {
 Color _kindColor(Map<String, dynamic> m) {
   switch ('${m['kind'] ?? ''}') {
     case 'follow':
-      return _teal;
+      return ZTheme.accent.value;
     case 'like':
       return const Color(0xFFFF4B6E);
     case 'comment':
@@ -118,7 +119,7 @@ Color _kindColor(Map<String, dynamic> m) {
     case 'learning':
       return const Color(0xFFA560E8);
   }
-  return _teal;
+  return ZTheme.accent.value;
 }
 
 String _ago(String raw) {
@@ -260,9 +261,9 @@ class _InboxState extends State<InboxScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-            color: on ? _teal : Colors.white,
+            color: on ? ZTheme.accent.value : Colors.white,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: on ? _teal : _line, width: 2)),
+            border: Border.all(color: on ? ZTheme.accent.value : _line, width: 2)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(c.icon, size: 18, color: on ? Colors.white : _mute),
           const SizedBox(width: 6),
@@ -323,7 +324,7 @@ class _InboxState extends State<InboxScreen> {
                       height: 10,
                       margin: const EdgeInsets.only(left: 6),
                       decoration:
-                          const BoxDecoration(color: _teal, shape: BoxShape.circle)),
+                          BoxDecoration(color: ZTheme.accent.value, shape: BoxShape.circle)),
               ]),
               const SizedBox(height: 2),
               Text('${m['body'] ?? ''}',
@@ -359,7 +360,7 @@ class _InboxState extends State<InboxScreen> {
         width: 84,
         height: 84,
         decoration: const BoxDecoration(color: Color(0xFFE6F8F2), shape: BoxShape.circle),
-        child: Icon(c.icon, size: 42, color: _teal),
+        child: Icon(c.icon, size: 42, color: ZTheme.accent.value),
       ),
       const SizedBox(height: 14),
       Padding(

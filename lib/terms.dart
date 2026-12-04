@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'lang.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -44,9 +45,9 @@ class _TermsDialogState extends State<_TermsDialog> {
   Widget _rule(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Padding(
+          Padding(
               padding: EdgeInsets.only(top: 2, right: 8),
-              child: Icon(Icons.check_circle, size: 18, color: _green)),
+              child: Icon(Icons.check_circle, size: 18, color: ZTheme.accent.value)),
           Expanded(
               child: Text(t,
                   style: GoogleFonts.poppins(
@@ -80,15 +81,15 @@ class _TermsDialogState extends State<_TermsDialog> {
               _rule(tr('In our app we have gathered pictures that suit student learning. They are not for spam or for the theft of materials.', 'Katika programu yetu tumekusanya picha zinazofaa kwa kujifunza kwa wanafunzi. Hazikusudiwa kwa spam wala wizi wa vifaa.')),
               TextButton.icon(
                 onPressed: openPrivacy,
-                icon: const Icon(Icons.open_in_new, size: 18, color: _green),
+                icon: Icon(Icons.open_in_new, size: 18, color: ZTheme.accent.value),
                 label: Text(tr('Read the Privacy Policy', 'Soma Sera ya Faragha'),
                     style: GoogleFonts.poppins(
-                        color: _green, fontWeight: FontWeight.w800, fontSize: 15)),
+                        color: ZTheme.accent.value, fontWeight: FontWeight.w800, fontSize: 15)),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                activeColor: _green,
+                activeColor: ZTheme.accent.value,
                 value: agree,
                 onChanged: (v) => setState(() => agree = v == true),
                 title: Text(tr('I agree to the Zing Guidelines and Privacy Policy', 'Nakubali Miongozo ya Zing na Sera ya Faragha'),
@@ -103,7 +104,7 @@ class _TermsDialogState extends State<_TermsDialog> {
             child: ElevatedButton(
               onPressed: agree ? widget.onAccept : null,
               style: ElevatedButton.styleFrom(
-                  backgroundColor: _green,
+                  backgroundColor: ZTheme.accent.value,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
@@ -122,10 +123,10 @@ class PrivacyPolicyButton extends StatelessWidget {
         padding: const EdgeInsets.only(top: 12),
         child: TextButton.icon(
           onPressed: openPrivacy,
-          icon: const Icon(Icons.privacy_tip_outlined, color: _green),
+          icon: Icon(Icons.privacy_tip_outlined, color: ZTheme.accent.value),
           label: Text('Privacy Policy',
               style: GoogleFonts.poppins(
-                  color: _green, fontWeight: FontWeight.w800, fontSize: 16)),
+                  color: ZTheme.accent.value, fontWeight: FontWeight.w800, fontSize: 16)),
         ),
       );
 }

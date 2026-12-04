@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'avatar.dart';
@@ -95,7 +96,7 @@ class _UserState extends State<UserScreen> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: const Color(0xFFE6FBF5), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              const Icon(Icons.menu_book_rounded, color: zTeal, size: 20),
+              Icon(Icons.menu_book_rounded, color: ZTheme.accent.value, size: 20),
               const SizedBox(width: 8),
               Expanded(child: Text(lesson, style: zf(14, w: FontWeight.w800))),
               starsRow((p['stars'] as num).toInt(), 18),
@@ -144,13 +145,13 @@ class _UserState extends State<UserScreen> {
             child: ElevatedButton(
               onPressed: busy ? null : _follow,
               style: ElevatedButton.styleFrom(
-                backgroundColor: fol ? Colors.white : zTeal,
-                foregroundColor: fol ? zTeal : Colors.white,
+                backgroundColor: fol ? Colors.white : ZTheme.accent.value,
+                foregroundColor: fol ? ZTheme.accent.value : Colors.white,
                 elevation: 0,
-                side: const BorderSide(color: zTeal, width: 2),
+                side: BorderSide(color: ZTheme.accent.value, width: 2),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: Text(fol ? 'FOLLOWING' : 'FOLLOW', style: zf(15, w: FontWeight.w900, c: fol ? zTeal : Colors.white)),
+              child: Text(fol ? 'FOLLOWING' : 'FOLLOW', style: zf(15, w: FontWeight.w900, c: fol ? ZTheme.accent.value : Colors.white)),
             ),
           ),
         ],

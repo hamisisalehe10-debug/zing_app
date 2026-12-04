@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
@@ -152,12 +153,12 @@ class _SpeakState extends State<SpeakButton> {
               border: Border.all(color: const Color(0xFF84D8FF), width: 2),
               borderRadius: BorderRadius.circular(14)),
           child: loading
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(12),
                   child: CircularProgressIndicator(
-                      strokeWidth: 3, color: Color(0xFF1CB0F6)))
+                      strokeWidth: 3, color: ZTheme.accent.value))
               : Icon(playing ? Icons.graphic_eq_rounded : Icons.volume_up_rounded,
-                  color: const Color(0xFF1CB0F6), size: 28),
+                  color: ZTheme.accent.value, size: 28),
         ),
       );
 }

@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -226,7 +227,7 @@ class _ChatListState extends State<ChatListScreen> {
   }
 
   Widget _body() {
-    if (loading) return const Center(child: CircularProgressIndicator(color: _teal));
+    if (loading) return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
     final searching = search.text.trim().length >= 2;
     final data = searching ? found : threads;
     if (err != null && !searching && threads.isEmpty) {
@@ -245,7 +246,7 @@ class _ChatListState extends State<ChatListScreen> {
       ));
     }
     return RefreshIndicator(
-      color: _teal,
+      color: ZTheme.accent.value,
       onRefresh: _load,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -472,7 +473,7 @@ class _ChatState extends State<ChatScreen> {
     final streak = m['kind'] == 'streak';
     final failed = m['failed'] == true;
     final pending = m['pending'] == true;
-    final bg = mine ? _teal : const Color(0xFFF0F2F5);
+    final bg = mine ? ZTheme.accent.value : const Color(0xFFF0F2F5);
     final fg = mine ? Colors.white : _ink;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -572,7 +573,7 @@ class _ChatState extends State<ChatScreen> {
       body: Column(children: [
         Expanded(
           child: loading
-              ? const Center(child: CircularProgressIndicator(color: _teal))
+              ? Center(child: CircularProgressIndicator(color: ZTheme.accent.value))
               : msgs.isEmpty
                   ? Center(
                       child: Text('Say hello to $name', style: _f(16, c: _grey)))
@@ -614,7 +615,7 @@ class _ChatState extends State<ChatScreen> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.send_rounded, color: _teal, size: 28),
+                icon: Icon(Icons.send_rounded, color: ZTheme.accent.value, size: 28),
                 onPressed: () => _send(),
               ),
             ]),
