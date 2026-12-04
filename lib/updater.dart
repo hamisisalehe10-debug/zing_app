@@ -126,8 +126,8 @@ class _UpdState extends State<_UpdDialog> {
       setState(() {
         busy = false;
         err = e == 'perm'
-            ? tr('Allow installs from Zing in the settings screen that opened, then tap Update again.',
-                'Ruhusu Zing kusakinisha kwenye mipangilio iliyofunguka, kisha bonyeza Sasisha tena.')
+            ? tr('Allow installs from this app in the settings screen that opened, then tap Update again.',
+                'Ruhusu programu hii kusakinisha kwenye mipangilio iliyofunguka, kisha bonyeza Sasisha tena.')
             : tr('Download failed. Check your internet and try again.',
                 'Imeshindwa kupakua. Angalia intaneti ujaribu tena.');
       });
@@ -158,7 +158,7 @@ class _UpdState extends State<_UpdDialog> {
           if (force && !busy && !done)
             Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text(tr('This update is required to keep using Zing.', 'Sasisho hili ni la lazima ili uendelee kutumia Zing.'),
+                child: Text(tr('This update is required to keep using the app.', 'Sasisho hili ni la lazima ili uendelee kutumia programu.'),
                     style: const TextStyle(fontWeight: FontWeight.w700))),
           if (busy) ...[
             const SizedBox(height: 16),
@@ -171,8 +171,8 @@ class _UpdState extends State<_UpdDialog> {
           if (done)
             Padding(
                 padding: const EdgeInsets.only(top: 14),
-                child: Text(tr('Download complete. The update will install when you restart Zing.',
-                    'Imepakuliwa. Sasisho litasakinishwa ukifungua Zing upya.'))),
+                child: Text(tr('Download complete. The update will install when you restart the app.',
+                    'Imepakuliwa. Sasisho litasakinishwa ukifungua programu upya.'))),
           if (err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(err!, style: const TextStyle(color: Colors.red))),
         ]),
         actions: [

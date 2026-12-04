@@ -146,13 +146,13 @@ class BooksButton extends StatelessWidget {
 
 // ---------------- intro page: logos, title, flip slideshow ----------------
 
-class BooksIntroScreen extends StatefulWidget {
-  const BooksIntroScreen({super.key});
+class _OldBooksIntro extends StatefulWidget {
+  const _OldBooksIntro({super.key});
   @override
-  State<BooksIntroScreen> createState() => _IntroState();
+  State<_OldBooksIntro> createState() => _IntroState();
 }
 
-class _IntroState extends State<BooksIntroScreen> {
+class _IntroState extends State<_OldBooksIntro> {
   BooksData data = BooksData.defaults;
 
   @override
@@ -502,5 +502,62 @@ class _ReaderState extends State<BookReaderScreen> {
                 color: ZTheme.accent.value,
                 backgroundColor: const Color(0xFFE5E5E5)),
         ]),
+      );
+}
+
+
+// ---------------- Books page: TIE-style library (web) ----------------
+class BooksIntroScreen extends StatefulWidget {
+  const BooksIntroScreen({super.key});
+  @override
+  State<BooksIntroScreen> createState() => _BooksWebState();
+}
+
+class _BooksWebState extends State<BooksIntroScreen> {
+  late final WebViewController _wc;
+  int _p = 0;
+  @override
+  void initState() {
+    super.initState();
+    _wc = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFFF2F8FF))
+      ..setNavigationDelegate(NavigationDelegate(onProgress: (p) {
+        if (mounted) setState(() => _p = p);
+      }))
+      ..loadRequest(Uri.parse('https://zingapp.alwaysdata.net/lib.php'));
+  }
+
+  Future<bool> _back() async {
+    if (await _wc.canGoBack()) {
+      await _wc.goBack();
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => WillPopScope(
+        onWillPop: _back,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF2F8FF),
+          appBar: AppBar(
+            backgroundColor: const Color(0xFF6CB4E8),
+            elevation: 0,
+            centerTitle: true,
+            iconTheme: const IconThemeData(color: Colors.white),
+            title: Text('HaSwa E-Library',
+                style: zt(20, w: FontWeight.w900, c: Colors.white)),
+          ),
+          body: Stack(children: [
+            WebViewWidget(controller: _wc),
+            if (_p < 100)
+              LinearProgressIndicator(
+                  value: _p / 100,
+                  minHeight: 3,
+                  color: ZTheme.accent.value,
+                  backgroundColor: const Color(0xFFE5E5E5)),
+          ]),
+        ),
       );
 }

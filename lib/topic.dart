@@ -1,3 +1,4 @@
+import 'ls_scale.dart';
 import 'stats.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -441,7 +442,8 @@ class _QuizCardState extends State<_QuizCard> {
   int sel = -1;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LsScale(child: _lsBuild(context));
+  Widget _lsBuild(BuildContext context) {
     final o = (widget.q['o'] as List? ?? []).map((e) => '$e').toList();
     final a = (widget.q['a'] as num?)?.toInt() ?? 0;
     final e = '${widget.q['e'] ?? ''}';

@@ -1,3 +1,4 @@
+import 'ls_scale.dart';
 import 'package:flutter/material.dart';
 
 class ZCardDeck extends StatefulWidget {
@@ -50,7 +51,8 @@ class _ZCardDeckState extends State<ZCardDeck>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LsScale(child: _lsBuild(context));
+  Widget _lsBuild(BuildContext context) {
     final n = widget.cards.length;
     if (n == 0) return const SizedBox.shrink();
     final t = _top % n;
