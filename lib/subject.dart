@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
@@ -32,6 +33,7 @@ class _SubjectState extends State<SubjectScreen> {
   @override
   void initState() {
     super.initState();
+    LStats.openSubject(widget.subjectKey, widget.name);
     _load();
   }
 

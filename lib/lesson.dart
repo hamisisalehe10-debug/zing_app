@@ -39,6 +39,7 @@ class _LessonState extends State<LessonScreen> {
   @override
   void initState() {
     super.initState();
+    LStats.openLesson(widget.subject, widget.lessonId);
     _load();
   }
 

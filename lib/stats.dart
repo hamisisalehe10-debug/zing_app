@@ -54,6 +54,45 @@ class LStats {
     if (ok) await p.setInt('st_qc', (p.getInt('st_qc') ?? 0) + 1);
   }
 
+  static Future<void> openSubject(String key, String name) async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList('st_subs') ?? <String>[];
+    if (l.any((e) => e.startsWith('$key|'))) return;
+    l.add('$key|$name');
+    await p.setStringList('st_subs', l);
+  }
+
+  static Future<void> openLesson(String subject, String id) async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList('st_lessons') ?? <String>[];
+    final e = '$subject|$id';
+    if (l.contains(e)) return;
+    l.add(e);
+    await p.setStringList('st_lessons', l);
+  }
+
+  // [subject name, topics opened] for every subject the user opened.
+  static Future<List<List<String>>> opened() async {
+    final p = await SharedPreferences.getInstance();
+    final subs = p.getStringList('st_subs') ?? <String>[];
+    final ls = p.getStringList('st_lessons') ?? <String>[];
+    final out = <List<String>>[];
+    final seen = <String>{};
+    for (final s in subs) {
+      final i = s.indexOf('|');
+      final k = s.substring(0, i);
+      seen.add(k);
+      out.add([s.substring(i + 1), '${ls.where((e) => e.startsWith('$k|')).length}']);
+    }
+    for (final e in ls) {
+      final k = e.substring(0, e.indexOf('|'));
+      if (seen.add(k)) {
+        out.add([k, '${ls.where((x) => x.startsWith('$k|')).length}']);
+      }
+    }
+    return out;
+  }
+
   static Future<List<int>> read() async {
     final p = await SharedPreferences.getInstance();
     return [
@@ -117,7 +156,16 @@ class _ZingStatsState extends State<ZingStatsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadOpened();
     _load();
+  }
+
+  List<List<String>> openedSubs = [];
+
+  Future<void> _loadOpened() async {
+    final o = await LStats.opened();
+    if (!mounted) return;
+    setState(() => openedSubs = o);
   }
 
   Future<void> _load() async {
@@ -367,6 +415,29 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                   Text(tr('Subjects', 'Masomo'),
                       style: _sp(20, FontWeight.w800, _ink)),
                   const SizedBox(height: 12),
+                  if (openedSubs.isNotEmpty) ...[
+                    for (final o in openedSubs)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                            color: tint,
+                            borderRadius: BorderRadius.circular(18)),
+                        child: Row(children: [
+                          Icon(Icons.menu_book_rounded, color: ac, size: 22),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Text(o[0],
+                                  style: _sp(14.5, FontWeight.w700, _ink))),
+                          Text(
+                              tr('${o[1]} topics opened',
+                                  'Mada ${o[1]} zimefunguliwa'),
+                              style: _sp(12.5, FontWeight.w500, _mute)),
+                        ]),
+                      ),
+                    const SizedBox(height: 6),
+                  ],
+
                   if (err != null)
                     Text(err!, style: _sp(14, FontWeight.w500, _mute)),
                   if (shown.isNotEmpty)
@@ -379,7 +450,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Center(
                             child: CircularProgressIndicator(color: ac))),
-                  if (!loading && shown.isEmpty && err == null)
+                  if (!loading && shown.isEmpty && err == null && openedSubs.isEmpty)
                     Text(
                         tr('No lesson progress to show yet.',
                             'Bado hakuna maendeleo ya kuonyesha.'),

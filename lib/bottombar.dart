@@ -134,6 +134,7 @@ class _MoreSheet extends StatelessWidget {
     _push(ProfileScreen(me: Me(d)));
   }
 
+  //ROWSCALED
   Widget _row(IconData ic, String title, String sub, VoidCallback go,
       {Widget? badge}) {
     return InkWell(
@@ -142,17 +143,17 @@ class _MoreSheet extends StatelessWidget {
         go();
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: Color(0xFFE8EEF5)))),
         child: Row(children: [
           SizedBox(
-              width: 38,
+              width: 30,
               child: Stack(clipBehavior: Clip.none, children: [
-                Icon(ic, size: 30, color: const Color(0xFF222B38)),
+                Icon(ic, size: 24, color: const Color(0xFF222B38)),
                 if (badge != null) Positioned(right: 0, top: -4, child: badge),
               ])),
-          const SizedBox(width: 18),
+          const SizedBox(width: 14),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: _p(18, FontWeight.w600, _ink)),
