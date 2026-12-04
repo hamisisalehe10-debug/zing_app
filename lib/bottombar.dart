@@ -181,8 +181,6 @@ class _MoreSheet extends StatelessWidget {
                 () => _push(const BooksIntroScreen())),
             _row(Icons.science_rounded, tr('Experiments', 'Majaribio'),
                 tr('Virtual science labs', 'Maabara za kidijitali'), _soon),
-            _row(Icons.headphones_rounded, tr('Audio', 'Sauti'),
-                tr('Listen \u2022 Learn on the go', 'Sikiliza \u2022 Jifunze popote'), _soon),
             _row(Icons.bar_chart_rounded,
                 tr('Learning Statistics', 'Takwimu za Kujifunza'),
                 tr('Progress \u2022 Analytics', 'Maendeleo \u2022 Uchambuzi'), () => _push(const ZingStatsScreen())),
@@ -200,9 +198,6 @@ class _MoreSheet extends StatelessWidget {
                             child: Text(n > 99 ? '99+' : '$n',
                                 style: _p(10, FontWeight.w700, Colors.white)))
                         : const SizedBox.shrink())),
-            _row(Icons.public_rounded, tr('Posts', 'Machapisho'),
-                tr('Community feed', 'Jamii ya wanafunzi'),
-                () => _push(const FeedScreen())),
             _row(Icons.rate_review_rounded, tr('Feedback', 'Maoni'),
                 tr('Tell us what to improve', 'Tuambie tuboreshe nini'),
                 () => _push(const FeedbackScreen())),

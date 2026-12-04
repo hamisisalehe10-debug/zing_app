@@ -424,14 +424,6 @@ class _ZaState extends State<ZaScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: _zp(12.5, w: FontWeight.w400, c: _tieMute)),
               ])),
-          _hbtn(
-              ac,
-              Icons.graphic_eq_rounded,
-              tr('Live voice', 'Sauti ya moja kwa moja'),
-              busy
-                  ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => const ZaLivePage()))),
           _hbtn(ac, Icons.history_rounded, tr('History', 'Historia'),
               busy ? null : _openHistory),
           _hbtn(ac, Icons.add_comment_rounded,
