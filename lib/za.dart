@@ -11,6 +11,7 @@ import 'api.dart';
 import 'bottombar.dart';
 import 'lang.dart';
 import 'lesson.dart';
+import 'topic.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'za_blocks.dart';
 import 'za_live.dart';
@@ -885,9 +886,22 @@ class _Answer extends StatelessWidget {
   final Map d;
   const _Answer(this.d);
 
-  void _openLesson(BuildContext c, String sub, String id) {
+  Future<void> _openLesson(BuildContext c, String sub, String id) async {
     if (sub.isEmpty || id.isEmpty) return;
-    Navigator.of(c).push(MaterialPageRoute<void>(
+    final nav = Navigator.of(c);
+    final r =
+        await Api.get('/api/lessontopic.php?l=${Uri.encodeComponent(id)}');
+    if (r['ok'] == true && r['topic'] is Map) {
+      final t = r['topic'] as Map;
+      nav.push(MaterialPageRoute<void>(
+          builder: (_) => TopicScreen(
+              id: (t['id'] as num).toInt(),
+              subjectName: '${t['subject_name'] ?? ''}',
+              title: '${t['title'] ?? ''}',
+              lessonId: id)));
+      return;
+    }
+    nav.push(MaterialPageRoute<void>(
         builder: (_) => LessonScreen(subject: sub, lessonId: id)));
   }
 

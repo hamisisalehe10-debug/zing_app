@@ -24,12 +24,13 @@ List<Map<String, dynamic>> _list(dynamic x) => (x as List? ?? [])
 
 class TopicScreen extends StatefulWidget {
   final int id;
-  final String subjectName, title;
+  final String subjectName, title, lessonId;
   const TopicScreen(
       {super.key,
       required this.id,
       required this.subjectName,
-      required this.title});
+      required this.title,
+      this.lessonId = ''});
   @override
   State<TopicScreen> createState() => _TopicState();
 }
@@ -78,7 +79,12 @@ class _TopicState extends State<TopicScreen> {
       units = _list(d['units']);
       video = '${d['video'] ?? ''}';
     });
-    if (units.isNotEmpty) _loadUnit(0);
+    if (units.isNotEmpty) {
+      final i = widget.lessonId.isEmpty
+          ? -1
+          : units.indexWhere((u) => '${u['id']}' == widget.lessonId);
+      _loadUnit(i >= 0 ? i : 0);
+    }
   }
 
   Future<void> _loadUnit(int i) async {
