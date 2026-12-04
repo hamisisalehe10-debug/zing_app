@@ -93,6 +93,15 @@ class LStats {
     return out;
   }
 
+  static Future<void> openTopic(String subject, int id) async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList('st_topics') ?? <String>[];
+    final e = '$subject|$id';
+    if (l.contains(e)) return;
+    l.add(e);
+    await p.setStringList('st_topics', l);
+  }
+
   static Future<List<int>> read() async {
     final p = await SharedPreferences.getInstance();
     return [

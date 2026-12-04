@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -137,8 +138,8 @@ class BooksButton extends StatelessWidget {
           decoration: BoxDecoration(
               color: const Color(0xFFE6F8F2),
               shape: BoxShape.circle,
-              border: Border.all(color: kEm, width: 2)),
-          child: const Icon(Icons.menu_book_rounded, color: kEm, size: 26),
+              border: Border.all(color: ZTheme.accent.value, width: 2)),
+          child: Icon(Icons.menu_book_rounded, color: ZTheme.accent.value, size: 26),
         ),
       );
 }
@@ -410,7 +411,7 @@ class _LibState extends State<BooksLibraryScreen> {
                 IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.arrow_back_rounded, color: _navy)),
-                const Icon(Icons.menu_book_rounded, color: kEm, size: 30),
+                Icon(Icons.menu_book_rounded, color: ZTheme.accent.value, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -498,7 +499,7 @@ class _ReaderState extends State<BookReaderScreen> {
             LinearProgressIndicator(
                 value: progress / 100,
                 minHeight: 3,
-                color: kEm,
+                color: ZTheme.accent.value,
                 backgroundColor: const Color(0xFFE5E5E5)),
         ]),
       );

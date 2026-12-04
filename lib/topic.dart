@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -46,6 +47,7 @@ class _TopicState extends State<TopicScreen> {
   @override
   void initState() {
     super.initState();
+    LStats.openTopic(widget.subjectName, widget.id);
     _load();
   }
 
@@ -109,7 +111,7 @@ class _TopicState extends State<TopicScreen> {
             Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                 child: Text(tr('Competencies', 'Umahiri'),
-                    style: _p(22, FontWeight.w700, _b1))),
+                    style: _p(22, FontWeight.w700, ZTheme.accent.value))),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
@@ -119,7 +121,7 @@ class _TopicState extends State<TopicScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Material(
-                      color: on ? _bar : const Color(0xFFEAEEF9),
+                      color: on ? Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white) : const Color(0xFFEAEEF9),
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
@@ -153,7 +155,7 @@ class _TopicState extends State<TopicScreen> {
   Widget _navBtn(String t, VoidCallback f) => ElevatedButton(
         onPressed: f,
         style: ElevatedButton.styleFrom(
-            backgroundColor: _bar,
+            backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
             foregroundColor: Colors.white,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
@@ -191,7 +193,7 @@ class _TopicState extends State<TopicScreen> {
           children: [
             for (var i = 0; i < r.length; i++)
               TableRow(
-                decoration: BoxDecoration(color: i == 0 ? _box : Colors.white),
+                decoration: BoxDecoration(color: i == 0 ? Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white) : Colors.white),
                 children: [
                   for (var j = 0; j < cols; j++)
                     Padding(
@@ -229,7 +231,7 @@ class _TopicState extends State<TopicScreen> {
                 child: Text(title, style: _p(17, FontWeight.w700, Colors.white))),
             Container(
                 width: double.infinity,
-                color: _box,
+                color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white),
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
@@ -277,10 +279,10 @@ class _TopicState extends State<TopicScreen> {
 
   List<Widget> _unitWidgets() {
     if (unitLoading) {
-      return const [
+      return [
         Padding(
             padding: EdgeInsets.all(40),
-            child: Center(child: CircularProgressIndicator(color: _b1)))
+            child: Center(child: CircularProgressIndicator(color: ZTheme.accent.value)))
       ];
     }
     if (unitErr != null) {
@@ -303,7 +305,7 @@ class _TopicState extends State<TopicScreen> {
       w.add(Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(tr('Revision exercise', 'Mazoezi ya marudio'),
-              style: _p(22, FontWeight.w700, _b1))));
+              style: _p(22, FontWeight.w700, ZTheme.accent.value))));
       var n = 0;
       for (final q in ex) {
         if (q['k'] == 'quiz') {
@@ -320,7 +322,7 @@ class _TopicState extends State<TopicScreen> {
 
   Widget _body() {
     if (loading) {
-      return const Center(child: CircularProgressIndicator(color: _b1));
+      return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
     }
     if (err != null) {
       return Center(
@@ -348,7 +350,7 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(top: 2, bottom: 14),
               child: Text('${units[cur]['title']}',
-                  style: _p(14, FontWeight.w600, _b1))),
+                  style: _p(14, FontWeight.w600, ZTheme.accent.value))),
         if (units.isEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 30),
@@ -366,7 +368,7 @@ class _TopicState extends State<TopicScreen> {
         backgroundColor: const Color(0xFFFBFCFE),
         endDrawer: units.isEmpty ? null : _drawer(),
         appBar: AppBar(
-          backgroundColor: _bar,
+          backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
@@ -493,7 +495,7 @@ class _PairsCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-            color: _box, borderRadius: BorderRadius.circular(16)),
+            color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white), borderRadius: BorderRadius.circular(16)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Key pairs', 'Jozi muhimu'),
               style: _p(15, FontWeight.w700, _ink)),

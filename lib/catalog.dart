@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'topic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -27,7 +28,7 @@ Widget _cover(String url) {
   final fb = Container(
       color: const Color(0xFFDDEBF8),
       alignment: Alignment.center,
-      child: const Icon(Icons.menu_book_rounded, size: 40, color: _b1));
+      child: Icon(Icons.menu_book_rounded, size: 40, color: ZTheme.accent.value));
   if (url.isEmpty) return fb;
   return Image.network(url,
       fit: BoxFit.cover,
@@ -116,11 +117,11 @@ class _CatHomeState extends State<CatalogHomeScreen> {
 
   Widget _body() {
     if (loading) {
-      return const Center(child: CircularProgressIndicator(color: _b1));
+      return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
     }
     if (err != null || subs.isEmpty) {
       return RefreshIndicator(
-        color: _b1,
+        color: ZTheme.accent.value,
         onRefresh: _load,
         child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -135,7 +136,7 @@ class _CatHomeState extends State<CatalogHomeScreen> {
       );
     }
     return RefreshIndicator(
-      color: _b1,
+      color: ZTheme.accent.value,
       onRefresh: _load,
       child: GridView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -161,7 +162,7 @@ class _CatHomeState extends State<CatalogHomeScreen> {
                 SvgPicture.asset('assets/brand/haswa_icon.svg', height: 44),
                 const SizedBox(width: 10),
                 Expanded(
-                    child: Text('HaSwa', style: _p(22, FontWeight.w800, _b1))),
+                    child: Text('HaSwa', style: _p(22, FontWeight.w800, ZTheme.accent.value))),
                 const SizedBox(width: 48, height: 48, child: NotifBell()),
               ]),
             ),
@@ -244,7 +245,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
                       : tr('Form $f', 'Kidato cha $f'),
                   style: _p(16, FontWeight.w500, _ink)),
               trailing: form == f
-                  ? const Icon(Icons.check_circle_rounded, color: _b1)
+                  ? Icon(Icons.check_circle_rounded, color: ZTheme.accent.value)
                   : null,
               onTap: () => Navigator.pop(c, f),
             ),
@@ -305,8 +306,8 @@ class _CatSubState extends State<CatalogSubjectScreen> {
               top: 0,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: const BoxDecoration(
-                    color: _bar,
+                decoration: BoxDecoration(
+                    color: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
                     borderRadius:
                         BorderRadius.only(bottomLeft: Radius.circular(14))),
                 child: Text(tr('Form $f', 'Kidato $f'),
@@ -340,12 +341,12 @@ class _CatSubState extends State<CatalogSubjectScreen> {
 
   Widget _body() {
     if (loading) {
-      return const Center(child: CircularProgressIndicator(color: _b1));
+      return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
     }
     final data = _shown;
     if (err != null || data.isEmpty) {
       return RefreshIndicator(
-        color: _b1,
+        color: ZTheme.accent.value,
         onRefresh: _load,
         child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -365,7 +366,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
       );
     }
     return RefreshIndicator(
-      color: _b1,
+      color: ZTheme.accent.value,
       onRefresh: _load,
       child: GridView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -384,7 +385,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFFFBFCFE),
         appBar: AppBar(
-          backgroundColor: _bar,
+          backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
           foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
@@ -402,7 +403,7 @@ class _CatSubState extends State<CatalogSubjectScreen> {
                 decoration: BoxDecoration(
                     color: form == 0 ? Colors.white : const Color(0xFFFFE08A),
                     borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.tune_rounded, color: _b1),
+                child: Icon(Icons.tune_rounded, color: ZTheme.accent.value),
               ),
             ),
           ],
@@ -438,7 +439,7 @@ class _CatWebState extends State<CatalogWebScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          backgroundColor: _bar,
+          backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
           foregroundColor: Colors.white,
           elevation: 0,
           title: Text(widget.title,
@@ -448,7 +449,7 @@ class _CatWebState extends State<CatalogWebScreen> {
         ),
         body: Stack(children: [
           WebViewWidget(controller: c),
-          if (loading) const Center(child: CircularProgressIndicator(color: _b1)),
+          if (loading) Center(child: CircularProgressIndicator(color: ZTheme.accent.value)),
         ]),
       );
 }

@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -70,7 +71,7 @@ class ZBtn extends StatelessWidget {
         edge = const Color(0xFFCFEEE6);
         break;
       default:
-        bg = kEm;
+        bg = ZTheme.accent.value;
         fg = Colors.white;
         edge = kEmd;
     }

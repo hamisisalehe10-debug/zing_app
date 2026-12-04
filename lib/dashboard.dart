@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
@@ -98,7 +99,7 @@ class _DashState extends State<DashboardScreen> {
                   widthFactor: acc.clamp(0, 100) / 100,
                   child: Container(
                       decoration: BoxDecoration(
-                          color: kEm, borderRadius: BorderRadius.circular(6))),
+                          color: ZTheme.accent.value, borderRadius: BorderRadius.circular(6))),
                 ),
               ),
               const SizedBox(height: 8),

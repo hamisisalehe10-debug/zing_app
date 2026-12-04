@@ -1,3 +1,4 @@
+import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'lang.dart';
@@ -38,11 +39,11 @@ class _SState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
             color: on ? const Color(0xFFE6F8F2) : Colors.white,
-            border: Border.all(color: on ? kEm : kLine, width: 2),
+            border: Border.all(color: on ? ZTheme.accent.value : kLine, width: 2),
             borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(child: Text(label, style: zt(16, w: FontWeight.w800, c: _navy))),
-          if (on) const Icon(Icons.check_circle_rounded, color: kEm),
+          if (on) Icon(Icons.check_circle_rounded, color: ZTheme.accent.value),
         ]),
       ),
     );
@@ -60,11 +61,11 @@ class _SState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
             color: on ? const Color(0xFFE6F8F2) : Colors.white,
-            border: Border.all(color: on ? kEm : kLine, width: 2),
+            border: Border.all(color: on ? ZTheme.accent.value : kLine, width: 2),
             borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Expanded(child: Text(label, style: zt(16, w: FontWeight.w800, c: _navy))),
-          if (on) const Icon(Icons.check_circle_rounded, color: kEm),
+          if (on) Icon(Icons.check_circle_rounded, color: ZTheme.accent.value),
         ]),
       ),
     );
