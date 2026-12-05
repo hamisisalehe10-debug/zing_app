@@ -1,3 +1,4 @@
+import 'm3d.dart';
 import 'ls_scale.dart';
 import 'stats.dart';
 import 'dart:convert';
@@ -265,8 +266,9 @@ class _TopicState extends State<TopicScreen> {
     final items = (b['items'] as List? ?? []);
     final svg = '${b['svg'] ?? ''}';
     final img = '${b['img'] ?? ''}';
+    final isDef = RegExp(r'definition|meaning of|what is|concept of', caseSensitive: false).hasMatch(title);
     final cap = '${b['caption'] ?? ''}';
-    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.5, letterSpacing: 0.1);
+    final body = _p(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.75, letterSpacing: 0.1);
     if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 22),
@@ -284,7 +286,7 @@ class _TopicState extends State<TopicScreen> {
                 color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white),
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
+                  if (text.isNotEmpty) _noteText(text, body, isDef),
                   for (var i = 0; i < items.length; i++)
                     Padding(
                         padding: const EdgeInsets.only(top: 6),
@@ -301,7 +303,7 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(title, style: _p(17, FontWeight.w700, const Color(0xFF0B8FD1)))),
-        if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
+        if (text.isNotEmpty) _noteText(text, body, isDef),
         for (final it in items)
           Padding(
               padding: const EdgeInsets.only(top: 6, left: 4),
@@ -309,13 +311,13 @@ class _TopicState extends State<TopicScreen> {
         if (svg.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Center(child: SvgPicture.string(svg, height: 220))),
+              child: Center(child: m3dFor(b['m3d'], SvgPicture.string(svg, height: 220)))),
         if (b['table'] is List) _table(b['table'] as List),
         if (img.startsWith('http'))
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Column(children: [
-                Image.network(img, fit: BoxFit.contain),
+                m3dFor(b['m3d'], Image.network(img, fit: BoxFit.contain)),
                 if (cap.isNotEmpty)
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -564,4 +566,22 @@ class _PairsCard extends StatelessWidget {
                     style: _p(14, FontWeight.w500, _ink))),
         ]),
       );
+}
+
+
+/// Notes paragraph: justified like TIE, or a green italic box for definitions.
+Widget _noteText(String text, TextStyle body, bool isDef) {
+  if (!isDef) return MathText(text, style: body, align: TextAlign.justify);
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    margin: const EdgeInsets.only(bottom: 6),
+    decoration: BoxDecoration(
+        color: const Color(0xFFE8F3E3),
+        border: Border.all(color: const Color(0xFF9DBA8B)),
+        borderRadius: BorderRadius.circular(6)),
+    child: MathText(text,
+        style: body.copyWith(fontStyle: FontStyle.italic),
+        align: TextAlign.left),
+  );
 }

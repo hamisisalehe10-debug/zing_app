@@ -91,3 +91,12 @@ Widget m3dWrap(String svg, Widget child) {
     Positioned(right: 6, top: 6, child: M3dChip(model: m.group(1)!)),
   ]);
 }
+
+/// Same as [m3dWrap] but driven by the "m3d" key the server sends with a block.
+Widget m3dFor(dynamic key, Widget child) {
+  if (key is! String || key.isEmpty) return child;
+  return Stack(fit: StackFit.passthrough, children: [
+    child,
+    Positioned(right: 6, top: 6, child: M3dChip(model: key)),
+  ]);
+}
