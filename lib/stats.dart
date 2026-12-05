@@ -202,6 +202,8 @@ class ZingStatsScreen extends StatefulWidget {
 
 class _ZingStatsState extends State<ZingStatsScreen> {
   final List<_Sub> subs = [];
+  final Map<String, List<_Top>> _tops = {};
+  int _si = 0;
   bool loading = true;
   String? err;
   int secs = 0, qa = 0, qc = 0, topicsN = 0, subjN = 0;
@@ -224,6 +226,8 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         loading = true;
         err = null;
         subs.clear();
+        _tops.clear();
+        _si = 0;
       });
     }
     final loc = await LStats.read();
@@ -247,10 +251,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
       topicsN = tops.length;
       subjN = names.length;
     });
-    if (names.isEmpty) {
-      setState(() => loading = false);
-      return;
-    }
+    
     final d = await Api.get('/api/catalog.php?a=subjects');
     if (!mounted || g != _gen) return;
     if (d['ok'] != true) {
@@ -263,11 +264,13 @@ class _ZingStatsState extends State<ZingStatsScreen> {
       });
       return;
     }
-    for (final m in _items(d['items'])) {
+    final its = _items(d['items']);
+    its.sort((a, b) => (names.contains('${b['name']}') ? 1 : 0) - (names.contains('${a['name']}') ? 1 : 0));
+    for (final m in its) {
       final name = '${m['name']}';
-      if (!names.contains(name)) continue;
       final k = '${m['k']}';
       final sub = _Sub(name);
+      final tl = <_Top>[];
       final r = await Api.get(
           '/api/catalog.php?a=topics&s=${Uri.encodeComponent(k)}');
       if (!mounted || g != _gen) return;
@@ -276,6 +279,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         final n = int.tryParse('${t['n']}') ?? 0;
         final opened = tops.contains('$name|$id');
         final u = units.where((e) => e.startsWith('$name|$id|')).length;
+        tl.add(_Top('${t['title']}', '${t['cover'] ?? ''}', n, u > n ? n : u, opened));
         sub.unitsTotal += n;
         sub.unitsOpen += u > n ? n : u;
         if (n == 0 && opened) {
@@ -290,6 +294,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         }
       }
       if (sub.total > 0) {
+        _tops[name] = tl;
         setState(() => subs.add(sub));
       }
     }
@@ -326,7 +331,261 @@ class _ZingStatsState extends State<ZingStatsScreen> {
         ]),
       );
 
-  Widget _subCard(_Sub s, Color ac, Color tint) {
+  List<Widget> _subjectSection(Color ac, Color tint) {
+    if (subs.isEmpty) return const <Widget>[];
+    final n = subs.length;
+    final idx = _si >= n ? 0 : _si;
+    final s = subs[idx];
+    void go(int d) => setState(() => _si = (idx + d + n) % n);
+    final outer = Color.lerp(ac, Colors.white, 0.82)!;
+    final inner = Color.lerp(ac, Colors.white, 0.66)!;
+    Widget arrow(IconData ic, int d) => GestureDetector(
+          onTap: () => go(d),
+          child: Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                      colors: [ac, Color.lerp(ac, Colors.black, 0.18)!],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight)),
+              child: Icon(ic, color: Colors.white)),
+        );
+    final extra = <Widget>[
+      const SizedBox(height: 18),
+      Text(tr('Topic progress', 'Maendeleo ya mada'),
+          style: _sp(15, FontWeight.w800, _ink)),
+      const SizedBox(height: 10),
+      for (final t in (_tops[s.name] ?? const <_Top>[])) _topicRow(t, ac, tint),
+    ];
+    return [
+      GestureDetector(
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v < -150) {
+            go(1);
+          } else if (v > 150) {
+            go(-1);
+          }
+        },
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+                color: tint, borderRadius: BorderRadius.circular(24)),
+            child: Row(children: [
+              arrow(Icons.arrow_back_rounded, -1),
+              Expanded(
+                  child: Column(children: [
+                Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: '${idx + 1}',
+                          style: _sp(18, FontWeight.w800, ac)),
+                      TextSpan(
+                          text: ' / $n  ',
+                          style: _sp(16, FontWeight.w400, _mute)),
+                      TextSpan(
+                          text: s.name, style: _sp(17, FontWeight.w800, _ink)),
+                    ]),
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                if (n <= 14)
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    for (var i = 0; i < n; i++)
+                      AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: i == idx ? 28 : 9,
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                              color: i == idx ? ac : inner,
+                              borderRadius: BorderRadius.circular(6))),
+                  ]),
+                const SizedBox(height: 8),
+                Text(tr('Swipe or tap the arrows', 'Telezesha au bonyeza mishale'),
+                    style: _sp(12.5, FontWeight.w400, _mute)),
+              ])),
+              arrow(Icons.arrow_forward_rounded, 1),
+            ]),
+          ),
+          const SizedBox(height: 34),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: KeyedSubtree(
+              key: ValueKey('sub$idx'),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                    left: 22,
+                    right: -16,
+                    top: -20,
+                    bottom: 10,
+                    child: Container(
+                        decoration: BoxDecoration(
+                            color: outer,
+                            borderRadius: BorderRadius.circular(28)))),
+                Positioned(
+                    left: 11,
+                    right: -8,
+                    top: -10,
+                    bottom: 12,
+                    child: Container(
+                        decoration: BoxDecoration(
+                            color: inner,
+                            borderRadius: BorderRadius.circular(28)))),
+                _subCard(s, ac, tint, extra: extra),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    ];
+  }
+
+  Widget _topicRow(_Top t, Color ac, Color tint) {
+    final p = t.pct.clamp(0.0, 1.0).toDouble();
+    final status = p >= 1
+        ? tr('Completed', 'Imekamilika')
+        : (p > 0 || t.opened)
+            ? tr('In progress', 'Inaendelea')
+            : tr('Not attempted', 'Haijaanza');
+    Widget chip(String x, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(18)),
+        child: Text(x, style: _sp(12.5, FontWeight.w700, fg)));
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: const Color(0xFFF8FBFE),
+          borderRadius: BorderRadius.circular(22)),
+      child: Column(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+              width: 62,
+              height: 62,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                    width: 62,
+                    height: 62,
+                    child: CircularProgressIndicator(
+                        value: p,
+                        strokeWidth: 7,
+                        backgroundColor: tint,
+                        valueColor: AlwaysStoppedAnimation<Color>(ac))),
+                Text('${(p * 100).round()}%',
+                    style: _sp(13, FontWeight.w800, _ink)),
+              ])),
+          const SizedBox(width: 14),
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.title, style: _sp(15, FontWeight.w700, _ink)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (t.n > 0)
+                chip(tr('${t.u}/${t.n} lessons', '${t.u}/${t.n} masomo'), tint, ac),
+              chip(status, p > 0 ? tint : const Color(0xFFE3E5E8),
+                  p > 0 ? ac : _mute),
+            ]),
+          ])),
+        ]),
+        const SizedBox(height: 12),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+                value: p,
+                minHeight: 9,
+                backgroundColor: tint,
+                valueColor: AlwaysStoppedAnimation<Color>(ac))),
+      ]),
+    );
+  }
+
+  List<Widget> _topStats(Color ac, Color tint) {
+    final all = <_Top>[];
+    for (final l in _tops.values) {
+      all.addAll(l);
+    }
+    final up = all.where((t) => t.pct > 0).toList()
+      ..sort((a, b) => b.pct.compareTo(a.pct));
+    final top = up.take(8).toList();
+    return [
+      const SizedBox(height: 26),
+      Text(tr('Top statistics', 'Takwimu za juu'),
+          style: _sp(20, FontWeight.w800, _ink)),
+      const SizedBox(height: 4),
+      Text(tr('Topics with the most progress.', 'Mada zenye maendeleo makubwa zaidi.'),
+          style: _sp(13, FontWeight.w400, _mute)),
+      const SizedBox(height: 12),
+      if (top.isEmpty)
+        Text(tr('Open lessons to see your top topics here.', 'Fungua masomo ili mada zako bora zionekane hapa.'),
+            style: _sp(13.5, FontWeight.w500, _mute))
+      else
+        LayoutBuilder(builder: (c, bc) {
+          final w = (bc.maxWidth - 12) / 2;
+          return Wrap(spacing: 12, runSpacing: 12, children: [
+            for (final t in top) SizedBox(width: w, child: _topCard(t, ac, tint)),
+          ]);
+        }),
+    ];
+  }
+
+  Widget _topCard(_Top t, Color ac, Color tint) {
+    final p = t.pct.clamp(0.0, 1.0).toDouble();
+    Widget ph() => Container(
+        width: 58,
+        height: 58,
+        decoration: BoxDecoration(
+            color: tint, borderRadius: BorderRadius.circular(16)),
+        child: Icon(Icons.menu_book_rounded, color: ac, size: 28));
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))
+          ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: t.cover.isEmpty
+                  ? ph()
+                  : Image.network(t.cover,
+                      width: 58,
+                      height: 58,
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => ph())),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text('${(p * 100).toStringAsFixed(1)}%',
+                  style: _sp(19, FontWeight.w800, ac))),
+        ]),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Text(t.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _sp(14, FontWeight.w700, _ink))),
+        const SizedBox(height: 10),
+        ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+                value: p,
+                minHeight: 8,
+                backgroundColor: tint,
+                valueColor: AlwaysStoppedAnimation<Color>(ac))),
+      ]),
+    );
+  }
+
+  Widget _subCard(_Sub s, Color ac, Color tint,
+      {List<Widget> extra = const <Widget>[]}) {
     final mid = Color.lerp(ac, Colors.white, 0.5)!;
     final pct = s.unitsTotal == 0 ? 0.0 : s.unitsOpen / s.unitsTotal;
     return Container(
@@ -409,6 +668,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
               child: _tile(ac, tint, '${s.covered}/${s.total}',
                   tr('COVERAGE DEPTH', 'KINA CHA UFUNIKAJI'))),
         ]),
+        ...extra,
       ]),
     );
   }
@@ -494,16 +754,17 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                               backgroundColor: Colors.white,
                               valueColor: AlwaysStoppedAnimation<Color>(ac)))),
                   const SizedBox(height: 22),
-                  Text(tr('Subjects', 'Masomo'),
+                  Text(tr('Subject and topic progress', 'Maendeleo ya masomo na mada'),
                       style: _sp(20, FontWeight.w800, _ink)),
+                  const SizedBox(height: 4),
+                  Text(
+                      tr('Each subject leads with a visual breakdown before the detailed topic list.',
+                          'Kila somo linaanza na muhtasari wa picha kabla ya orodha ya mada.'),
+                      style: _sp(13, FontWeight.w400, _mute)),
                   const SizedBox(height: 12),
                   if (err != null)
                     Text(err!, style: _sp(14, FontWeight.w500, _mute)),
-                  if (subs.isNotEmpty)
-                    ZCardDeck(
-                        key: ValueKey('deck${subs.length}'),
-                        accent: ac,
-                        cards: [for (final s in subs) _subCard(s, ac, tint)]),
+                  ..._subjectSection(ac, tint),
                   if (loading && subs.isEmpty)
                     Padding(
                         padding: const EdgeInsets.all(24),
@@ -514,6 +775,7 @@ class _ZingStatsState extends State<ZingStatsScreen> {
                         tr('Open a subject and a topic to start tracking your progress.',
                             'Fungua somo na mada ili kuanza kufuatilia maendeleo yako.'),
                         style: _sp(14, FontWeight.w500, _mute)),
+                  ..._topStats(ac, tint),
                   const SizedBox(height: 10),
                   Text(
                       tr('Time in app, topics and quiz answers are counted on this phone, from this update onward.',
@@ -591,4 +853,13 @@ class ZingThemeScreen extends StatelessWidget {
           bottomNavigationBar: const ZingBottomBar(current: 2),
         ),
       );
+}
+
+
+class _Top {
+  final String title, cover;
+  final int n, u;
+  final bool opened;
+  _Top(this.title, this.cover, this.n, this.u, this.opened);
+  double get pct => n == 0 ? (opened ? 1.0 : 0.0) : u / n;
 }
