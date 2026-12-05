@@ -1,3 +1,5 @@
+import 'ls_scale.dart';
+import 'm3d.dart';
 import 'package:flutter/material.dart';
 import 'stats.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -188,7 +190,7 @@ class _LessonState extends State<LessonScreen> {
 
   Widget _svg(String svg, double h) => svg.isEmpty
       ? const SizedBox.shrink()
-      : SizedBox(height: h, child: SvgPicture.string(svg, fit: BoxFit.contain));
+      : m3dWrap(svg, SizedBox(height: h, child: SvgPicture.string(svg, fit: BoxFit.contain)));
 
   Widget _opt(String text, String st, VoidCallback? onTap, {String sub = '', Color? accent}) {
     Color bc = const Color(0xFFE5E5E5), bg = Colors.white;
@@ -452,7 +454,8 @@ class _LessonState extends State<LessonScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => LsScale(k: 1.1, child: _lsB(context));
+  Widget _lsB(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(child: _body()),
         bottomNavigationBar: _bottom(),
