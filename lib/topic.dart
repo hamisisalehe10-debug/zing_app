@@ -172,6 +172,48 @@ class _TopicState extends State<TopicScreen> {
         child: Text(t, style: _p(17, FontWeight.w600, Colors.white)),
       );
 
+  Widget _quizBtn(Map d, List ex) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => Scaffold(
+                    backgroundColor: Colors.white,
+                    appBar: AppBar(
+                        backgroundColor: Colors.white,
+                        elevation: 0,
+                        iconTheme: const IconThemeData(color: Colors.black87),
+                        title: Text('Quiz',
+                            style: _p(18, FontWeight.w700, ZTheme.accent.value))),
+                    body: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: () {
+                          final l = <Widget>[];
+                          var n = 0;
+                          for (final q in ex) {
+                            if (q['k'] == 'quiz') {
+                              n++;
+                              l.add(_QuizCard(key: ValueKey('qz-${d['id']}-$n'), q: q, n: n));
+                            } else if (q['k'] == 'match') {
+                              l.add(_PairsCard(pairs: (q['pairs'] as List? ?? [])));
+                            }
+                          }
+                          return l;
+                        }()))),
+            icon: const Icon(Icons.quiz_rounded, color: Colors.white),
+            label: Text('Quiz (${ex.length})',
+                style: _p(17, FontWeight.w600, Colors.white)),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: ZTheme.accent.value,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14))),
+          ),
+        ),
+      );
+
   Widget _nav() => Padding(
         padding: const EdgeInsets.only(top: 24),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -308,7 +350,8 @@ class _TopicState extends State<TopicScreen> {
     final blocks = _list(d['blocks']);
     final ex = _list(d['exercise']);
     final w = <Widget>[for (final b in blocks) _block(b)];
-    if (ex.isNotEmpty) {
+    if (ex.isNotEmpty) w.add(_quizBtn(d, ex));
+    if (false && ex.isNotEmpty) {
       w.add(const Divider(height: 30));
       w.add(Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -442,7 +485,7 @@ class _QuizCardState extends State<_QuizCard> {
   int sel = -1;
 
   @override
-  Widget build(BuildContext context) => LsScale(child: _lsBuild(context));
+  Widget build(BuildContext context) => _lsBuild(context);
   Widget _lsBuild(BuildContext context) {
     final o = (widget.q['o'] as List? ?? []).map((e) => '$e').toList();
     final a = (widget.q['a'] as num?)?.toInt() ?? 0;
