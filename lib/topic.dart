@@ -200,7 +200,7 @@ class _TopicState extends State<TopicScreen> {
                             }
                           }
                           return l;
-                        }()))),
+                        }())))),
             icon: const Icon(Icons.quiz_rounded, color: Colors.white),
             label: Text('Quiz (${ex.length})',
                 style: _p(17, FontWeight.w600, Colors.white)),

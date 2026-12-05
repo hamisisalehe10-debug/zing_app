@@ -1,0 +1,524 @@
+import 'ls_scale.dart';
+import 'stats.dart';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'api.dart';
+import 'lang.dart';
+import 'mathtext.dart';
+
+const Color _b1 = Color(0xFF0B79C7);
+const Color _bar = Color(0xFF6AB7E8);
+const Color _ink = Color(0xFF1B2A41);
+const Color _mut = Color(0xFF8A97A6);
+const Color _box = Color(0xFFD9EEFB);
+const Color _green = Color(0xFF2EA44F);
+
+TextStyle _p(double s, FontWeight w, Color c) =>
+    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
+
+List<Map<String, dynamic>> _list(dynamic x) => (x as List? ?? [])
+    .map((e) => Map<String, dynamic>.from(e as Map))
+    .toList();
+
+class TopicScreen extends StatefulWidget {
+  final int id;
+  final String subjectName, title, lessonId;
+  const TopicScreen(
+      {super.key,
+      required this.id,
+      required this.subjectName,
+      required this.title,
+      this.lessonId = ''});
+  @override
+  State<TopicScreen> createState() => _TopicState();
+}
+
+class _TopicState extends State<TopicScreen> {
+  final GlobalKey<ScaffoldState> _sk = GlobalKey<ScaffoldState>();
+  final ScrollController _sc = ScrollController();
+  List<Map<String, dynamic>> units = [];
+  String video = '';
+  bool loading = true, unitLoading = false;
+  String? err, unitErr;
+  int cur = 0;
+  Map<String, dynamic>? unit;
+
+  @override
+  void initState() {
+    super.initState();
+    LStats.openTopic(widget.subjectName, widget.id);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      err = null;
+    });
+    final d = await Api.get('/api/catalog.php?a=topic&id=${widget.id}');
+    if (!mounted) return;
+    if (d['ok'] != true) {
+      setState(() {
+        loading = false;
+        err = (d['error'] ??
+                tr('Could not load this topic.', 'Imeshindwa kupakia mada hii.'))
+            .toString();
+      });
+      return;
+    }
+    setState(() {
+      loading = false;
+      units = _list(d['units']);
+      video = '${d['video'] ?? ''}';
+    });
+    if (units.isNotEmpty) {
+      final i = widget.lessonId.isEmpty
+          ? -1
+          : units.indexWhere((u) => '${u['id']}' == widget.lessonId);
+      _loadUnit(i >= 0 ? i : 0);
+    }
+  }
+
+  Future<void> _loadUnit(int i) async {
+    LStats.openUnit(widget.subjectName, widget.id, '${units[i]['id']}');
+    setState(() {
+      cur = i;
+      unitLoading = true;
+      unitErr = null;
+      unit = null;
+    });
+    if (_sc.hasClients) _sc.jumpTo(0);
+    final d = await Api.get(
+        '/api/catalog.php?a=unit&l=${Uri.encodeComponent('${units[i]['id']}')}');
+    if (!mounted || cur != i) return;
+    setState(() {
+      unitLoading = false;
+      if (d['ok'] == true) {
+        unit = d;
+      } else {
+        unitErr = (d['error'] ??
+                tr('Could not load this lesson.', 'Imeshindwa kupakia somo hili.'))
+            .toString();
+      }
+    });
+  }
+
+  Widget _drawer() => Drawer(
+        backgroundColor: Colors.white,
+        child: SafeArea(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Text(tr('Competencies', 'Umahiri'),
+                    style: _p(22, FontWeight.w700, ZTheme.accent.value))),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                itemCount: units.length,
+                itemBuilder: (c, i) {
+                  final on = i == cur;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Material(
+                      color: on ? Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white) : const Color(0xFFEAEEF9),
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          Navigator.pop(c);
+                          _loadUnit(i);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 18),
+                          child: Row(children: [
+                            Icon(Icons.description_rounded,
+                                color: on ? Colors.white : _ink),
+                            const SizedBox(width: 14),
+                            Expanded(
+                                child: Text('${units[i]['title']}',
+                                    style: _p(16, FontWeight.w500,
+                                        on ? Colors.white : _ink))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _navBtn(String t, VoidCallback f) => ElevatedButton(
+        onPressed: f,
+        style: ElevatedButton.styleFrom(
+            backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14))),
+        child: Text(t, style: _p(17, FontWeight.w600, Colors.white)),
+      );
+
+  Widget _nav() => Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          cur > 0
+              ? _navBtn(tr('Prev', 'Nyuma'), () => _loadUnit(cur - 1))
+              : const SizedBox(),
+          cur < units.length - 1
+              ? _navBtn(tr('Next', 'Mbele'), () => _loadUnit(cur + 1))
+              : const SizedBox(),
+        ]),
+      );
+
+  String _it(dynamic it) => it is List && it.isNotEmpty ? '${it.last}' : '$it';
+
+  Widget _table(List rows) {
+    final r = rows.map((e) => (e as List).map((c) => '$c').toList()).toList();
+    final cols = r.fold<int>(0, (m, e) => e.length > m ? e.length : m);
+    if (cols == 0) return const SizedBox();
+    final st = _p(14, FontWeight.w400, _ink);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Table(
+          defaultColumnWidth: const FixedColumnWidth(120),
+          border: TableBorder.all(color: const Color(0xFFBBD9EE)),
+          children: [
+            for (var i = 0; i < r.length; i++)
+              TableRow(
+                decoration: BoxDecoration(color: i == 0 ? Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white) : Colors.white),
+                children: [
+                  for (var j = 0; j < cols; j++)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: MathText(j < r[i].length ? r[i][j] : '',
+                          style: i == 0 ? st.copyWith(fontWeight: FontWeight.w600) : st),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _block(Map<String, dynamic> b) {
+    final title = '${b['title'] ?? ''}';
+    final text = '${b['text'] ?? ''}';
+    final items = (b['items'] as List? ?? []);
+    final svg = '${b['svg'] ?? ''}';
+    final img = '${b['img'] ?? ''}';
+    final cap = '${b['caption'] ?? ''}';
+    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.5, letterSpacing: 0.1);
+    if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Container(
+          decoration:
+              BoxDecoration(border: Border.all(color: const Color(0xFFBBD9EE))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+                width: double.infinity,
+                color: const Color(0xFF12BBEA),
+                padding: const EdgeInsets.all(12),
+                child: Text(title, style: _p(17, FontWeight.w700, Colors.white))),
+            Container(
+                width: double.infinity,
+                color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white),
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
+                  for (var i = 0; i < items.length; i++)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: MathText('${i + 1}.  ${_it(items[i])}', style: body, align: TextAlign.left)),
+                ])),
+          ]),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (title.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(title, style: _p(17, FontWeight.w700, const Color(0xFF0B8FD1)))),
+        if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
+        for (final it in items)
+          Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: MathText('\u2022  ${_it(it)}', style: body, align: TextAlign.left)),
+        if (svg.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(child: SvgPicture.string(svg, height: 220))),
+        if (b['table'] is List) _table(b['table'] as List),
+        if (img.startsWith('http'))
+          Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Column(children: [
+                Image.network(img, fit: BoxFit.contain),
+                if (cap.isNotEmpty)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(cap,
+                          textAlign: TextAlign.center,
+                          style: _p(12.5, FontWeight.w500, _mut))),
+              ])),
+      ]),
+    );
+  }
+
+  List<Widget> _unitWidgets() {
+    if (unitLoading) {
+      return [
+        Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator(color: ZTheme.accent.value)))
+      ];
+    }
+    if (unitErr != null) {
+      return [
+        Padding(
+            padding: const EdgeInsets.all(30),
+            child: Center(
+                child: Text(unitErr!,
+                    textAlign: TextAlign.center,
+                    style: _p(15, FontWeight.w500, _mut))))
+      ];
+    }
+    final d = unit;
+    if (d == null) return [];
+    final blocks = _list(d['blocks']);
+    final ex = _list(d['exercise']);
+    final w = <Widget>[for (final b in blocks) _block(b)];
+    if (ex.isNotEmpty) {
+      w.add(const Divider(height: 30));
+      w.add(Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(tr('Revision exercise', 'Mazoezi ya marudio'),
+              style: _p(22, FontWeight.w700, ZTheme.accent.value))));
+      var n = 0;
+      for (final q in ex) {
+        if (q['k'] == 'quiz') {
+          n++;
+          w.add(_QuizCard(key: ValueKey('${d['id']}-$n'), q: q, n: n));
+        } else if (q['k'] == 'match') {
+          w.add(_PairsCard(pairs: (q['pairs'] as List? ?? [])));
+        }
+      }
+    }
+    w.add(_nav());
+    return w;
+  }
+
+  Widget _body() {
+    if (loading) {
+      return Center(child: CircularProgressIndicator(color: ZTheme.accent.value));
+    }
+    if (err != null) {
+      return Center(
+          child: Padding(
+              padding: const EdgeInsets.all(30),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(err!,
+                    textAlign: TextAlign.center,
+                    style: _p(15, FontWeight.w500, _mut)),
+                const SizedBox(height: 12),
+                TextButton(
+                    onPressed: _load, child: Text(tr('Try again', 'Jaribu tena'))),
+              ])));
+    }
+    return ListView(
+      controller: _sc,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+      children: [
+        if (video.isNotEmpty && cur == 0)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 18),
+              child: _VideoBox(key: ValueKey(video), url: video)),
+        Text(widget.title, style: _p(20, FontWeight.w700, _ink)),
+        if (units.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 14),
+              child: Text('${units[cur]['title']}',
+                  style: _p(14, FontWeight.w600, ZTheme.accent.value))),
+        if (units.isEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 30),
+              child: Center(
+                  child: Text(tr('Lessons coming soon.', 'Masomo yanakuja hivi karibuni.'),
+                      style: _p(15, FontWeight.w500, _mut)))),
+        ..._unitWidgets(),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        key: _sk,
+        backgroundColor: const Color(0xFFFBFCFE),
+        endDrawer: units.isEmpty ? null : _drawer(),
+        appBar: AppBar(
+          backgroundColor: Color.alphaBlend(ZTheme.accent.value.withAlpha(150), Colors.white),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          title: Text(widget.subjectName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _p(20, FontWeight.w700, Colors.white)),
+          actions: [
+            if (units.isNotEmpty)
+              IconButton(
+                  icon: const Icon(Icons.menu_rounded, size: 30),
+                  onPressed: () => _sk.currentState?.openEndDrawer()),
+          ],
+        ),
+        body: _body(),
+      );
+}
+
+class _VideoBox extends StatefulWidget {
+  final String url;
+  const _VideoBox({super.key, required this.url});
+  @override
+  State<_VideoBox> createState() => _VideoBoxState();
+}
+
+class _VideoBoxState extends State<_VideoBox> {
+  late final WebViewController c;
+
+  @override
+  void initState() {
+    super.initState();
+    final isFile = RegExp(r'\.(mp4|webm|mov|m4v|m3u8)(\?|$)')
+        .hasMatch(widget.url.toLowerCase());
+    c = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black);
+    if (isFile) {
+      final src = const HtmlEscape(HtmlEscapeMode.attribute).convert(widget.url);
+      c.loadHtmlString(
+          '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000;height:100%}video{width:100%;height:100%;object-fit:contain}</style></head><body><video controls playsinline preload="metadata" src="$src"></video></body></html>');
+    } else {
+      c.loadRequest(Uri.parse(widget.url));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: AspectRatio(
+            aspectRatio: 16 / 9, child: WebViewWidget(controller: c)),
+      );
+}
+
+class _QuizCard extends StatefulWidget {
+  final Map<String, dynamic> q;
+  final int n;
+  const _QuizCard({super.key, required this.q, required this.n});
+  @override
+  State<_QuizCard> createState() => _QuizCardState();
+}
+
+class _QuizCardState extends State<_QuizCard> {
+  int sel = -1;
+
+  @override
+  Widget build(BuildContext context) => LsScale(child: _lsBuild(context));
+  Widget _lsBuild(BuildContext context) {
+    final o = (widget.q['o'] as List? ?? []).map((e) => '$e').toList();
+    final a = (widget.q['a'] as num?)?.toInt() ?? 0;
+    final e = '${widget.q['e'] ?? ''}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD5E3F0))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${widget.n}. ${widget.q['q'] ?? ''}',
+            style: _p(15, FontWeight.w600, _ink)),
+        const SizedBox(height: 10),
+        for (var i = 0; i < o.length; i++)
+          GestureDetector(
+            onTap: sel >= 0
+                ? null
+                : () {
+                    setState(() => sel = i);
+                    LStats.quiz(i == a);
+                  },
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                  color: sel < 0
+                      ? Colors.white
+                      : i == a
+                          ? const Color(0xFFDFF5E5)
+                          : i == sel
+                              ? const Color(0xFFFDE4E4)
+                              : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: sel >= 0 && i == a
+                          ? _green
+                          : sel == i
+                              ? const Color(0xFFE5484D)
+                              : const Color(0xFFD5E3F0),
+                      width: 1.6)),
+              child: Text(o[i], style: _p(14, FontWeight.w500, _ink)),
+            ),
+          ),
+        if (sel >= 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                (sel == a ? tr('Correct. ', 'Sahihi. ') : tr('Not quite. ', 'Si sahihi. ')) + e,
+                style: _p(13.5, FontWeight.w500, sel == a ? _green : const Color(0xFFC0392B))),
+          ),
+      ]),
+    );
+  }
+}
+
+class _PairsCard extends StatelessWidget {
+  final List pairs;
+  const _PairsCard({required this.pairs});
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white), borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Key pairs', 'Jozi muhimu'),
+              style: _p(15, FontWeight.w700, _ink)),
+          const SizedBox(height: 8),
+          for (final p in pairs)
+            Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text('${(p as List)[0]}  \u2192  ${p[1]}',
+                    style: _p(14, FontWeight.w500, _ink))),
+        ]),
+      );
+}
