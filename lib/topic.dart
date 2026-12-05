@@ -224,7 +224,7 @@ class _TopicState extends State<TopicScreen> {
     final svg = '${b['svg'] ?? ''}';
     final img = '${b['img'] ?? ''}';
     final cap = '${b['caption'] ?? ''}';
-    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.7, letterSpacing: 0.1);
+    final body = _p(16, FontWeight.w400, _ink).copyWith(height: 1.5, letterSpacing: 0.1);
     if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 22),
@@ -258,7 +258,7 @@ class _TopicState extends State<TopicScreen> {
         if (title.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(title, style: _p(18, FontWeight.w700, const Color(0xFF0B8FD1)))),
+              child: Text(title, style: _p(17, FontWeight.w700, const Color(0xFF0B8FD1)))),
         if (text.isNotEmpty) MathText(text, style: body, align: TextAlign.left),
         for (final it in items)
           Padding(
