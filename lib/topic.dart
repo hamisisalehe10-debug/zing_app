@@ -1,4 +1,5 @@
 import 'm3d.dart';
+import 'lab_screen.dart';
 import 'ls_scale.dart';
 import 'stats.dart';
 import 'dart:convert';
@@ -312,6 +313,9 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Center(child: m3dFor(b['m3d'], SvgPicture.string(svg, height: 220)))),
+        if (b['links'] is List)
+          for (var i = 0; i < (b['links'] as List).length; i++)
+            _labButton(context, (b['links'] as List)[i], i),
         if (b['table'] is List) _table(b['table'] as List),
         if (img.startsWith('http'))
           Padding(
@@ -583,5 +587,30 @@ Widget _noteText(String text, TextStyle body, bool isDef) {
     child: MathText(text,
         style: body.copyWith(fontStyle: FontStyle.italic),
         align: TextAlign.left),
+  );
+}
+
+
+Widget _labButton(BuildContext context, dynamic k, int i) {
+  if (k is! List || k.length < 2) return const SizedBox.shrink();
+  final u = '${k[1]}';
+  final full = u.startsWith('/') ? 'https://zingapp.alwaysdata.net$u' : u;
+  return Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: i == 0 ? const Color(0xFF0B78CC) : const Color(0xFF09C39A),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        icon: const Icon(Icons.science_rounded),
+        label: Text('${k[0]}', style: _p(16, FontWeight.w700, Colors.white)),
+        onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => LabScreen(url: full))),
+      ),
+    ),
   );
 }
