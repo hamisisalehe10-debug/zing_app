@@ -274,7 +274,11 @@ String _m3dNorm(String s) => s.toLowerCase().replaceAll(RegExp(r'[_\-]+'), ' ').
 
 /// Inarudisha id ya modeli inayolingana zaidi na maandishi/majina yaliyomo kwenye [text], au null.
 Future<String?> m3dDetect(String text) async {
-  final t = ' ${_m3dNorm(text)} ';
+  var t = ' ${_m3dNorm(text)} ';
+  // maandishi ya kioevu (ml, water, meniscus...) yakitaja 'cylinder' ni measuring cylinder, si umbo la hesabu
+  if (RegExp(r'(^|[^a-z0-9])(ml|millilitres?|meniscus|liquids?|water)([^a-z0-9]|$)').hasMatch(t)) {
+    t = t.replaceAllMapped(RegExp(r'(measuring )?cylinder'), (m) => m[1] == null ? 'measuring cylinder' : m[0]!);
+  }
   final ms = await _m3dModels();
   final cand = <String, List<String>>{};
   _m3dBuiltin.forEach((k, v) => cand[k] = List<String>.from(v));
