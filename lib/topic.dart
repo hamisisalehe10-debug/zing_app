@@ -312,7 +312,7 @@ class _TopicState extends State<TopicScreen> {
         if (svg.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Center(child: m3dFor(b['m3d'], SvgPicture.string(svg, height: 220)))),
+              child: Center(child: _m3dAny(b['m3d'], svg, '$title $text', SvgPicture.string(svg, height: 220)))),
         if (b['links'] is List)
           for (var i = 0; i < (b['links'] as List).length; i++)
             _labButton(context, (b['links'] as List)[i], i),
@@ -321,7 +321,7 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Column(children: [
-                m3dFor(b['m3d'], Image.network(img, fit: BoxFit.contain)),
+                _m3dAny(b['m3d'], '', '$title $text $cap', Image.network(img, fit: BoxFit.contain)),
                 if (cap.isNotEmpty)
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -613,4 +613,11 @@ Widget _labButton(BuildContext context, dynamic k, int i) {
       ),
     ),
   );
+}
+
+
+/// 3D kwa picha: ufunguo wa server ukiwepo unatumika; vinginevyo kifaa cha kabati kinatambuliwa kutoka maandishi.
+Widget _m3dAny(dynamic key, String svg, String hint, Widget child) {
+  if (key is String && key.isNotEmpty) return m3dFor(key, child);
+  return m3dWrap(svg.isEmpty ? hint : svg, child, hint: hint);
 }

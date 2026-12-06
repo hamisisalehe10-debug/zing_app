@@ -112,6 +112,8 @@ class _M3dFigureState extends State<M3dFigure> {
       c.setBackgroundColor(const Color(0xFFEAF1F6));
       c.setNavigationDelegate(NavigationDelegate(onProgress: (p) {
         if (mounted) setState(() => _p = p);
+      }, onPageFinished: (_) {
+        c.runJavaScript("var s=document.createElement('style');s.textContent='#ti,#hi,#bt,#wm{display:none!important}';document.head.appendChild(s)");
       }));
       c.loadRequest(Uri.parse('$_m3dBase?m=${Uri.encodeQueryComponent(widget.model)}&embed=1'));
       _wc = c;
@@ -303,7 +305,9 @@ Future<String?> m3dDetect(String text) async {
 class _M3dAuto extends StatefulWidget {
   final String svg;
   final Widget child;
-  const _M3dAuto({required this.svg, required this.child});
+  final String? fallback;
+  final String hint;
+  const _M3dAuto({required this.svg, required this.child, this.fallback, this.hint = ''});
   @override
   State<_M3dAuto> createState() => _M3dAutoState();
 }
@@ -327,7 +331,7 @@ class _M3dAutoState extends State<_M3dAuto> {
 
   Future<void> _find() async {
     final s = widget.svg;
-    final id = await m3dDetect(s);
+    final id = await m3dDetect('$s ${widget.hint}') ?? widget.fallback;
     if (mounted && s == widget.svg && id != null) setState(() => _id = id);
   }
 
@@ -335,12 +339,12 @@ class _M3dAutoState extends State<_M3dAuto> {
   Widget build(BuildContext context) => _id == null ? widget.child : M3dFigure(model: _id!, child: widget.child);
 }
 
-/// Inaweka 3D ndani ya picha: alama <!--m3d:id--> ikiwepo inatumika; vinginevyo jina la kifaa ndani ya SVG linatambuliwa.
-/// <!--m3d:none--> inazuia 3D.
-Widget m3dWrap(String svg, Widget child) {
+/// Inaweka 3D ndani ya picha: kifaa kinatambuliwa kutoka majina ndani ya SVG (na [hint] = maandishi ya karibu).
+/// Alama <!--m3d:id--> ni mbadala tu kama hakuna kifaa cha kabati kinachotambuliwa. <!--m3d:none--> inazuia 3D.
+Widget m3dWrap(String svg, Widget child, {String hint = ''}) {
   final m = _m3dMark.firstMatch(svg);
-  if (m != null) return m.group(1) == 'none' ? child : M3dFigure(model: m.group(1)!, child: child);
-  return _M3dAuto(svg: svg, child: child);
+  if (m != null && m.group(1) == 'none') return child;
+  return _M3dAuto(svg: svg, child: child, fallback: m?.group(1), hint: hint);
 }
 
 /// Sawa na [m3dWrap] lakini kwa ufunguo "m3d" unaotumwa na server.
