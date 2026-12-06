@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -198,15 +200,150 @@ class _M3dFigureState extends State<M3dFigure> {
   }
 }
 
-/// Inaweka 3D ndani ya picha ikiwa svg ina alama <!--m3d:id-->.
+// ---------- Utambuzi wa kiotomatiki: jina la kifaa lolote ndani ya SVG -> modeli sahihi ----------
+const Map<String, List<String>> _m3dAlias = {
+  'beaker': ['beaker', 'glass beaker', 'bika'],
+  'bunsen-burner': ['bunsen burner', 'bunsen', 'burner', 'kichomea'],
+  'conical-flask': ['conical flask', 'erlenmeyer', 'erlenmeyer flask', 'chupa ya konika'],
+  'round-flask': ['round bottom flask', 'round bottomed flask', 'round flask', 'boiling flask', 'chupa ya duara'],
+  'test-tube': ['test tube', 'boiling tube', 'mrija wa majaribio', 'mrija'],
+  'measuring-cylinder': ['measuring cylinder', 'graduated cylinder', 'silinda ya kupimia'],
+  'funnel': ['funnel', 'filter funnel', 'funeli'],
+  'petri-dish': ['petri dish', 'petri', 'sahani ya petri'],
+  'dropper': ['dropper', 'dropping pipette', 'kitone'],
+  'tripod-gauze': ['tripod stand', 'tripod', 'wire gauze', 'gauze'],
+  'spirit-lamp': ['spirit lamp', 'alcohol lamp', 'taa ya spiriti'],
+  'retort-stand': ['retort stand', 'clamp stand', 'stendi ya retort'],
+  'test-tube-rack': ['test tube rack', 'rafu ya mirija'],
+  'voltmeter': ['voltmeter', 'volt meter', 'voltimita'],
+  'burette': ['burette', 'buret', 'bureti'],
+  'volumetric-flask': ['volumetric flask', 'standard flask', 'chupa ya volumetric'],
+  'evaporating-dish': ['evaporating dish', 'evaporating basin', 'sahani ya kuvukiza'],
+  'crucible': ['crucible', 'kikombe cha kuyeyusha'],
+  'mortar-pestle': ['mortar and pestle', 'mortar', 'pestle', 'kinu', 'mchi'],
+  'thermometer': ['thermometer', 'kipimajoto'],
+  'reagent-bottle': ['reagent bottle', 'chupa ya kemikali'],
+  'separating-funnel': ['separating funnel', 'funeli ya kutenganisha'],
+  'condenser': ['liebig condenser', 'condenser', 'kondensa'],
+  'balance': ['electronic balance', 'top pan balance', 'beam balance', 'weighing balance', 'weighing scale', 'mizani'],
+  'microscope': ['microscope', 'darubini'],
+  'battery': ['battery', 'dry cell', 'betri'],
+  'magnet': ['horseshoe magnet', 'bar magnet', 'magnet', 'sumaku'],
+  'wash-bottle': ['wash bottle', 'squeeze bottle'],
+  'watch-glass': ['watch glass', 'kioo cha saa'],
+  'pipette': ['volumetric pipette', 'pipette', 'pipeti'],
+  'stopwatch': ['stopwatch', 'stop watch', 'saa ya kuhesabu'],
+  'light-bulb': ['light bulb', 'bulb', 'balbu'],
+  'gas-jar': ['gas jar', 'gas collecting jar', 'jar'],
+  'spatula': ['spatula', 'spatura'],
+  'convex-lens': ['convex lens', 'converging lens', 'lens', 'lenzi'],
+  'glass-prism': ['glass prism', 'optical prism', 'triangular glass prism'],
+  'u-tube': ['u tube', 'u shaped tube', 'manometer'],
+};
+// modeli za zamani za three.js (m3d.php): zinatambuliwa kwa majina mahususi tu
+const Map<String, List<String>> _m3dBuiltin = {
+  'atom': ['bohr model', 'atom model', 'atom'],
+  'water': ['water molecule', 'h2o molecule'],
+  'dna': ['dna', 'double helix'],
+  'solar': ['solar system'],
+  'cell': ['animal cell'],
+  'plantcell': ['plant cell'],
+};
+
+Future<List<Map<String, dynamic>>>? _m3dList;
+Future<List<Map<String, dynamic>>> _m3dModels() {
+  return _m3dList ??= () async {
+    try {
+      final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+      final rq = await c.getUrl(Uri.parse('https://zingapp.alwaysdata.net/data/models.json'));
+      final rs = await rq.close();
+      final body = await rs.transform(utf8.decoder).join();
+      c.close();
+      final j = jsonDecode(body);
+      if (j is List) return j.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {}
+    _m3dList = null;
+    return <Map<String, dynamic>>[];
+  }();
+}
+
+String _m3dNorm(String s) => s.toLowerCase().replaceAll(RegExp(r'[_\-]+'), ' ').replaceAll(RegExp(r'\s+'), ' ');
+
+/// Inarudisha id ya modeli inayolingana zaidi na maandishi/majina yaliyomo kwenye [text], au null.
+Future<String?> m3dDetect(String text) async {
+  final t = ' ${_m3dNorm(text)} ';
+  final ms = await _m3dModels();
+  final cand = <String, List<String>>{};
+  _m3dBuiltin.forEach((k, v) => cand[k] = List<String>.from(v));
+  for (final m in ms) {
+    final id = m['id'];
+    if (id is! String) continue;
+    final l = <String>[...?_m3dAlias[id], _m3dNorm(id)];
+    final nm = m['name'];
+    if (nm is String) l.add(_m3dNorm(nm));
+    cand[id] = l;
+  }
+  String? best;
+  var bl = 0;
+  cand.forEach((id, al) {
+    for (final a0 in al) {
+      final a = a0.trim();
+      if (a.length < 3 || a.length <= bl) continue;
+      final re = RegExp('(^|[^a-z0-9])' + a.split(' ').map(RegExp.escape).join(' ?') + r'(s|es)?([^a-z0-9]|$)');
+      if (re.hasMatch(t)) {
+        best = id;
+        bl = a.length;
+      }
+    }
+  });
+  return best;
+}
+
+class _M3dAuto extends StatefulWidget {
+  final String svg;
+  final Widget child;
+  const _M3dAuto({required this.svg, required this.child});
+  @override
+  State<_M3dAuto> createState() => _M3dAutoState();
+}
+
+class _M3dAutoState extends State<_M3dAuto> {
+  String? _id;
+  @override
+  void initState() {
+    super.initState();
+    _find();
+  }
+
+  @override
+  void didUpdateWidget(covariant _M3dAuto old) {
+    super.didUpdateWidget(old);
+    if (old.svg != widget.svg) {
+      _id = null;
+      _find();
+    }
+  }
+
+  Future<void> _find() async {
+    final s = widget.svg;
+    final id = await m3dDetect(s);
+    if (mounted && s == widget.svg && id != null) setState(() => _id = id);
+  }
+
+  @override
+  Widget build(BuildContext context) => _id == null ? widget.child : M3dFigure(model: _id!, child: widget.child);
+}
+
+/// Inaweka 3D ndani ya picha: alama <!--m3d:id--> ikiwepo inatumika; vinginevyo jina la kifaa ndani ya SVG linatambuliwa.
+/// <!--m3d:none--> inazuia 3D.
 Widget m3dWrap(String svg, Widget child) {
   final m = _m3dMark.firstMatch(svg);
-  if (m == null) return child;
-  return M3dFigure(model: m.group(1)!, child: child);
+  if (m != null) return m.group(1) == 'none' ? child : M3dFigure(model: m.group(1)!, child: child);
+  return _M3dAuto(svg: svg, child: child);
 }
 
 /// Sawa na [m3dWrap] lakini kwa ufunguo "m3d" unaotumwa na server.
 Widget m3dFor(dynamic key, Widget child) {
-  if (key is! String || key.isEmpty) return child;
+  if (key is! String || key.isEmpty || key == 'none') return child;
   return M3dFigure(model: key, child: child);
 }
