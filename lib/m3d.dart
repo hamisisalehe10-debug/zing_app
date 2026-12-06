@@ -1,8 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 const String _m3dBase = 'https://zingapp.alwaysdata.net/m3d.php';
-final RegExp _m3dMark = RegExp(r'<!--m3d:([a-z0-9_]+)-->');
+final RegExp _m3dMark = RegExp(r'<!--m3d:([a-z0-9_-]+)-->');
 
 /// Full screen interactive 3D model (rotate with a finger, pinch to zoom).
 class Model3dScreen extends StatefulWidget {
@@ -82,21 +83,130 @@ class M3dChip extends StatelessWidget {
       );
 }
 
-/// Adds the 3D button on top of a figure when its svg carries a model marker.
+/// Picha yenye 3D (kama TIE): 3D inapakia papo hapo ndani ya picha, na kuna vitufe vya zoom / rudi kwenye picha / zungusha.
+class M3dFigure extends StatefulWidget {
+  final String model;
+  final Widget child;
+  const M3dFigure({super.key, required this.model, required this.child});
+  @override
+  State<M3dFigure> createState() => _M3dFigureState();
+}
+
+class _M3dFigureState extends State<M3dFigure> {
+  static const Color _blue = Color(0xFF4DA3E8);
+  final GlobalKey _k = GlobalKey();
+  WebViewController? _wc;
+  bool _on = false;
+  double _h = 300;
+  int _p = 0;
+
+  void _open3d() {
+    final sz = _k.currentContext?.size;
+    if (sz != null) _h = sz.height.clamp(260.0, 460.0).toDouble();
+    if (_wc == null) {
+      final c = WebViewController();
+      c.setJavaScriptMode(JavaScriptMode.unrestricted);
+      c.setBackgroundColor(const Color(0xFFEAF1F6));
+      c.setNavigationDelegate(NavigationDelegate(onProgress: (p) {
+        if (mounted) setState(() => _p = p);
+      }));
+      c.loadRequest(Uri.parse('$_m3dBase?m=${Uri.encodeQueryComponent(widget.model)}&embed=1'));
+      _wc = c;
+    }
+    setState(() => _on = true);
+  }
+
+  void _rotate() {
+    _wc?.runJavaScript("(window.f3dRot||function(){var a=document.getElementById('ar');if(a)a.click()})()");
+  }
+
+  void _zoom() {
+    if (_on) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => Model3dScreen(model: widget.model)));
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (c) => Scaffold(
+              backgroundColor: Colors.white,
+              body: SafeArea(
+                  child: Stack(children: [
+                Positioned.fill(child: InteractiveViewer(minScale: 1, maxScale: 6, child: Center(child: widget.child))),
+                Positioned(top: 8, right: 8, child: _sq(Icons.close_rounded, () => Navigator.of(c).pop())),
+              ])),
+            )));
+  }
+
+  Widget _sq(IconData ic, VoidCallback onTap) => Material(
+        color: _blue,
+        elevation: 3,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: SizedBox(width: 46, height: 46, child: Icon(ic, color: Colors.white, size: 28))),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final body = _on
+        ? SizedBox(
+            height: _h,
+            width: double.infinity,
+            child: Stack(children: [
+              Positioned.fill(
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: WebViewWidget(
+                          controller: _wc!,
+                          gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}))),
+              if (_p < 100)
+                const Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: LinearProgressIndicator(minHeight: 3, color: _blue, backgroundColor: Colors.transparent)),
+            ]))
+        : KeyedSubtree(key: _k, child: widget.child);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Stack(children: [
+        body,
+        Positioned(top: 8, right: 8, child: _sq(Icons.zoom_in_rounded, _zoom)),
+        if (!_on)
+          Positioned(
+              right: 8,
+              bottom: 8,
+              child: Material(
+                  color: _blue,
+                  elevation: 3,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _open3d,
+                      child: const SizedBox(
+                          width: 48, height: 48, child: Icon(Icons.view_in_ar_rounded, color: Colors.white, size: 30))))),
+      ]),
+      if (_on)
+        Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              _sq(Icons.photo_library_outlined, () => setState(() => _on = false)),
+              GestureDetector(
+                  onTap: _rotate,
+                  child: const Icon(Icons.threed_rotation_rounded, size: 46, color: _blue)),
+            ])),
+    ]);
+  }
+}
+
+/// Inaweka 3D ndani ya picha ikiwa svg ina alama <!--m3d:id-->.
 Widget m3dWrap(String svg, Widget child) {
   final m = _m3dMark.firstMatch(svg);
   if (m == null) return child;
-  return Stack(fit: StackFit.passthrough, children: [
-    child,
-    Positioned(right: 6, top: 6, child: M3dChip(model: m.group(1)!)),
-  ]);
+  return M3dFigure(model: m.group(1)!, child: child);
 }
 
-/// Same as [m3dWrap] but driven by the "m3d" key the server sends with a block.
+/// Sawa na [m3dWrap] lakini kwa ufunguo "m3d" unaotumwa na server.
 Widget m3dFor(dynamic key, Widget child) {
   if (key is! String || key.isEmpty) return child;
-  return Stack(fit: StackFit.passthrough, children: [
-    child,
-    Positioned(right: 6, top: 6, child: M3dChip(model: key)),
-  ]);
+  return M3dFigure(model: key, child: child);
 }
