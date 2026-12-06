@@ -217,7 +217,7 @@ class _TopicState extends State<TopicScreen> {
       );
 
   Widget _nav() => Padding(
-        padding: const EdgeInsets.only(top: 24),
+        padding: EdgeInsets.only(top: 24, bottom: 36 + MediaQuery.of(context).padding.bottom),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           cur > 0
               ? _navBtn(tr('Prev', 'Nyuma'), () => _loadUnit(cur - 1))
