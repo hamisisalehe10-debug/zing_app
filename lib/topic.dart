@@ -270,7 +270,10 @@ class _TopicState extends State<TopicScreen> {
     final isDef = RegExp(r'definition|meaning of|what is|concept of', caseSensitive: false).hasMatch(title);
     final cap = '${b['caption'] ?? ''}';
     final body = _p(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.75, letterSpacing: 0.1);
-    if (RegExp(r'^(Activity|Task|Exercise)\b', caseSensitive: false).hasMatch(title)) {
+    if (RegExp(r'^(Activity|Task|Exercise|Example|Questions?|Maswali|Shughuli|Kazi)\b', caseSensitive: false).hasMatch(title)) {
+      final cs = '${b['c'] ?? ''}';
+      final hc = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(cs) ? Color(int.parse('FF${cs.substring(1)}', radix: 16)) : const Color(0xFF12BBEA);
+      final hf = hc.computeLuminance() > 0.55 ? const Color(0xFF111111) : Colors.white;
       return Padding(
         padding: const EdgeInsets.only(bottom: 22),
         child: Container(
@@ -279,9 +282,9 @@ class _TopicState extends State<TopicScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
                 width: double.infinity,
-                color: const Color(0xFF12BBEA),
+                color: hc,
                 padding: const EdgeInsets.all(12),
-                child: Text(title, style: _p(17, FontWeight.w700, Colors.white))),
+                child: Text(title, style: _p(17, FontWeight.w700, hf))),
             Container(
                 width: double.infinity,
                 color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white),
