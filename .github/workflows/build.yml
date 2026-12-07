@@ -5,6 +5,9 @@ on:
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -51,10 +54,13 @@ jobs:
       - run: flutter build apk --release --build-number=${{ steps.ver.outputs.code }} --build-name=1.0.${{ steps.ver.outputs.code }}
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
-      - uses: actions/upload-artifact@v4
+      - name: Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: zing-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: build-${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish update
         if: "contains(github.event.head_commit.message, '[release]')"
         env:
