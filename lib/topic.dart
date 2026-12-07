@@ -321,7 +321,7 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Column(children: [
-                _m3dAny(b['m3d'], '', '$title $text $cap', Image.network(img, fit: BoxFit.contain)),
+                _m3dAny(b['m3d'], '', '$title $text $cap', Image.network(img, width: (b['w'] is num && (b['w'] as num) > 0) ? (b['w'] as num).toDouble() : null, fit: BoxFit.contain)),
                 if (cap.isNotEmpty)
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
