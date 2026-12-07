@@ -1,4 +1,5 @@
 import 'experiments_screen.dart';
+import 'shelf_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'stats.dart';
@@ -182,6 +183,8 @@ class _MoreSheet extends StatelessWidget {
                 () => _push(const BooksIntroScreen())),
             _row(Icons.science_rounded, tr('Experiments', 'Majaribio'),
                 tr('Virtual science labs', 'Maabara za kidijitali'), () => _push(const ExperimentsScreen())),
+            _row(Icons.biotech_rounded, tr('Laboratory Instruments', 'Vifaa vya Maabara'),
+                tr('3D shelf of lab equipment', 'Rafu ya vifaa vya maabara kwa 3D'), () => _push(const ShelfScreen())),
             _row(Icons.bar_chart_rounded,
                 tr('Learning Statistics', 'Takwimu za Kujifunza'),
                 tr('Progress \u2022 Analytics', 'Maendeleo \u2022 Uchambuzi'), () => _push(const ZingStatsScreen())),
