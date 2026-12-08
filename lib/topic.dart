@@ -4,6 +4,7 @@ import 'ls_scale.dart';
 import 'stats.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'tie_note.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -242,16 +243,16 @@ class _TopicState extends State<TopicScreen> {
       child: LayoutBuilder(builder: (context, cs) {
         final cw = (cs.maxWidth / cols).clamp(120.0, 420.0).toDouble();
         final tbl = Table(
-          defaultColumnWidth: FixedColumnWidth(cw),
+          defaultColumnWidth: cw * cols > cs.maxWidth ? FixedColumnWidth(cw) : const FlexColumnWidth(),
           border: TableBorder.all(color: const Color(0xFFCCCCCC)),
           children: [
             for (var i = 0; i < r.length; i++)
               TableRow(
-                decoration: BoxDecoration(color: i == 0 ? Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white) : Colors.white),
+                decoration: const BoxDecoration(color: Colors.white),
                 children: [
                   for (var j = 0; j < cols; j++)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                       child: MathText(j < r[i].length ? r[i][j] : '',
                           style: i == 0 ? st.copyWith(fontWeight: FontWeight.w600) : st),
                     ),
@@ -274,7 +275,7 @@ class _TopicState extends State<TopicScreen> {
     final img = '${b['img'] ?? ''}';
     final isDef = RegExp(r'definition|meaning of|what is|concept of', caseSensitive: false).hasMatch(title);
     final cap = '${b['caption'] ?? ''}';
-    final body = _sys(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.75, letterSpacing: 0.1);
+    final body = _sys(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.625);
     if (RegExp(r'^(Activity|Task|Exercise|Example|Questions?|Maswali|Shughuli|Kazi)\b', caseSensitive: false).hasMatch(title)) {
       final cs = '${b['c'] ?? ''}';
       final hc = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(cs) ? Color(int.parse('FF${cs.substring(1)}', radix: 16)) : const Color(0xFF12BBEA);
@@ -315,7 +316,7 @@ class _TopicState extends State<TopicScreen> {
         if (text.isNotEmpty) _noteText(text, body, isDef),
         for (final it in items)
           Padding(
-              padding: const EdgeInsets.only(top: 6, left: 4),
+              padding: const EdgeInsets.only(top: 6, left: 40),
               child: MathText('\u2022  ${_it(it)}', style: body, align: TextAlign.left)),
         if (svg.isNotEmpty)
           Padding(
@@ -361,6 +362,16 @@ class _TopicState extends State<TopicScreen> {
     }
     final d = unit;
     if (d == null) return [];
+    final tie = '${d['tie'] ?? ''}';
+    if (tie.startsWith('http')) {
+      final tw = <Widget>[TieNote(key: ValueKey(tie), url: tie)];
+      for (final b in _list(d['blocks'])) {
+        if (b['m3d'] != null || b['links'] is List) tw.add(_block(b));
+      }
+      final tex = _list(d['exercise']);
+      if (tex.isNotEmpty) tw.add(_quizBtn(d, tex));
+      return tw;
+    }
     final blocks = _list(d['blocks']);
     final ex = _list(d['exercise']);
     final w = <Widget>[for (final b in blocks) _block(b)];
