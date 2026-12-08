@@ -219,16 +219,70 @@ class _TopicState extends State<TopicScreen> {
         ),
       );
 
+  Map? _navTarget(bool next) {
+    final i = next ? cur + 1 : cur - 1;
+    if (i >= 0 && i < units.length) {
+      return {'id': units[i]['id'], 'title': units[i]['title'], 'same': true, 'i': i};
+    }
+    final dynamic u = unit;
+    final nv = u is Map ? u['nav'] : null;
+    final t = nv is Map ? nv[next ? 'next' : 'prev'] : null;
+    if (t is Map && t['topic_id'] != null) {
+      return {'id': t['id'], 'title': t['title'], 'topic': t['topic'], 'topic_id': t['topic_id'], 'same': false};
+    }
+    return null;
+  }
+
+  void _go(Map t) {
+    if (t['same'] == true) {
+      _loadUnit(t['i'] as int);
+      return;
+    }
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => TopicScreen(
+            id: (t['topic_id'] as num).toInt(),
+            subjectName: widget.subjectName,
+            title: '${t['topic']}',
+            lessonId: '${t['id']}')));
+  }
+
+  Widget _navCard(bool next, Map? t) {
+    if (t == null) return const Expanded(child: SizedBox());
+    final c = Color.alphaBlend(ZTheme.accent.value.withAlpha(190), Colors.white);
+    final sub = t['same'] == true ? '' : '${t['topic']}';
+    return Expanded(
+        child: Padding(
+            padding: EdgeInsets.only(left: next ? 6 : 0, right: next ? 0 : 6),
+            child: Material(
+                color: c,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _go(t),
+                    child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                            crossAxisAlignment: next ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                            children: [
+                              Text(next ? tr('Next', 'Mbele') : tr('Prev', 'Nyuma'),
+                                  style: _p(12, FontWeight.w600, Colors.white70)),
+                              const SizedBox(height: 2),
+                              Text('${t['title']}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: next ? TextAlign.right : TextAlign.left,
+                                  style: _p(14, FontWeight.w700, Colors.white)),
+                              if (sub.isNotEmpty)
+                                Text(sub,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: _p(11, FontWeight.w500, Colors.white70)),
+                            ]))))));
+  }
+
   Widget _nav() => Padding(
         padding: EdgeInsets.only(top: 24, bottom: 36 + MediaQuery.of(context).padding.bottom),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          cur > 0
-              ? _navBtn(tr('Prev', 'Nyuma'), () => _loadUnit(cur - 1))
-              : const SizedBox(),
-          cur < units.length - 1
-              ? _navBtn(tr('Next', 'Mbele'), () => _loadUnit(cur + 1))
-              : const SizedBox(),
-        ]),
+        child: Row(children: [_navCard(false, _navTarget(false)), _navCard(true, _navTarget(true))]),
       );
 
   String _it(dynamic it) => it is List && it.isNotEmpty ? '${it.last}' : '$it';
