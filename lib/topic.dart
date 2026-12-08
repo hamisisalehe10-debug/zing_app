@@ -21,6 +21,8 @@ const Color _green = Color(0xFF2EA44F);
 TextStyle _p(double s, FontWeight w, Color c) =>
     GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c);
 
+TextStyle _sys(double s, FontWeight w, Color c) => TextStyle(fontSize: s, fontWeight: w, color: c);
+
 List<Map<String, dynamic>> _list(dynamic x) => (x as List? ?? [])
     .map((e) => Map<String, dynamic>.from(e as Map))
     .toList();
@@ -234,14 +236,14 @@ class _TopicState extends State<TopicScreen> {
     final r = rows.map((e) => (e as List).map((c) => '$c').toList()).toList();
     final cols = r.fold<int>(0, (m, e) => e.length > m ? e.length : m);
     if (cols == 0) return const SizedBox();
-    final st = _p(14, FontWeight.w400, _ink);
+    final st = _sys(14, FontWeight.w400, _ink);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Table(
-          defaultColumnWidth: const FixedColumnWidth(120),
-          border: TableBorder.all(color: const Color(0xFFBBD9EE)),
+      child: LayoutBuilder(builder: (context, cs) {
+        final cw = (cs.maxWidth / cols).clamp(120.0, 420.0).toDouble();
+        final tbl = Table(
+          defaultColumnWidth: FixedColumnWidth(cw),
+          border: TableBorder.all(color: const Color(0xFFCCCCCC)),
           children: [
             for (var i = 0; i < r.length; i++)
               TableRow(
@@ -249,15 +251,18 @@ class _TopicState extends State<TopicScreen> {
                 children: [
                   for (var j = 0; j < cols; j++)
                     Padding(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       child: MathText(j < r[i].length ? r[i][j] : '',
                           style: i == 0 ? st.copyWith(fontWeight: FontWeight.w600) : st),
                     ),
                 ],
               ),
           ],
-        ),
-      ),
+        );
+        return cw * cols > cs.maxWidth
+            ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: tbl)
+            : tbl;
+      }),
     );
   }
 
@@ -269,7 +274,7 @@ class _TopicState extends State<TopicScreen> {
     final img = '${b['img'] ?? ''}';
     final isDef = RegExp(r'definition|meaning of|what is|concept of', caseSensitive: false).hasMatch(title);
     final cap = '${b['caption'] ?? ''}';
-    final body = _p(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.75, letterSpacing: 0.1);
+    final body = _sys(21, FontWeight.w400, const Color(0xFF111111)).copyWith(height: 1.75, letterSpacing: 0.1);
     if (RegExp(r'^(Activity|Task|Exercise|Example|Questions?|Maswali|Shughuli|Kazi)\b', caseSensitive: false).hasMatch(title)) {
       final cs = '${b['c'] ?? ''}';
       final hc = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(cs) ? Color(int.parse('FF${cs.substring(1)}', radix: 16)) : const Color(0xFF12BBEA);
@@ -284,7 +289,7 @@ class _TopicState extends State<TopicScreen> {
                 width: double.infinity,
                 color: hc,
                 padding: const EdgeInsets.all(12),
-                child: Text(title, style: _p(17, FontWeight.w700, hf))),
+                child: Text(title, style: _sys(17, FontWeight.w700, hf))),
             Container(
                 width: double.infinity,
                 color: Color.alphaBlend(ZTheme.accent.value.withAlpha(36), Colors.white),
@@ -306,7 +311,7 @@ class _TopicState extends State<TopicScreen> {
         if (title.isNotEmpty)
           Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(title, style: _p(17, FontWeight.w700, const Color(0xFF0B8FD1)))),
+              child: Text(title, style: _sys(17, FontWeight.w700, const Color(0xFF0B8FD1)))),
         if (text.isNotEmpty) _noteText(text, body, isDef),
         for (final it in items)
           Padding(
@@ -324,7 +329,7 @@ class _TopicState extends State<TopicScreen> {
           Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Column(children: [
-                _m3dAny(b['m3d'], '', '$title $text $cap', Image.network(img, width: (b['w'] is num && (b['w'] as num) > 0) ? (b['w'] as num).toDouble() : null, fit: BoxFit.contain)),
+                _m3dAny(b['m3d'], '', '$title $text $cap', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(img, width: (b['w'] is num && (b['w'] as num) > 0) ? (b['w'] as num).toDouble() : null, fit: BoxFit.contain))),
                 if (cap.isNotEmpty)
                   Padding(
                       padding: const EdgeInsets.only(top: 6),
