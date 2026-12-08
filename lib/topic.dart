@@ -44,6 +44,7 @@ class TopicScreen extends StatefulWidget {
 class _TopicState extends State<TopicScreen> {
   final GlobalKey<ScaffoldState> _sk = GlobalKey<ScaffoldState>();
   final ScrollController _sc = ScrollController();
+  bool _hdr = true;
   List<Map<String, dynamic>> units = [];
   String video = '';
   bool loading = true, unitLoading = false;
@@ -97,6 +98,7 @@ class _TopicState extends State<TopicScreen> {
     LStats.openUnit(widget.subjectName, widget.id, '${units[i]['id']}');
     setState(() {
       cur = i;
+      _hdr = true;
       unitLoading = true;
       unitErr = null;
       unit = null;
@@ -218,6 +220,32 @@ class _TopicState extends State<TopicScreen> {
           ),
         ),
       );
+
+  String _hex(Color c) => '#${(c.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  void _openQuiz(Map d, List ex) => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              iconTheme: const IconThemeData(color: Colors.black87),
+              title: Text('Quiz', style: _p(18, FontWeight.w700, ZTheme.accent.value))),
+          body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: () {
+                final l = <Widget>[];
+                var n = 0;
+                for (final q in ex) {
+                  if (q['k'] == 'quiz') {
+                    n++;
+                    l.add(_QuizCard(key: ValueKey('qz-${d['id']}-$n'), q: q, n: n));
+                  } else if (q['k'] == 'match') {
+                    l.add(_PairsCard(pairs: (q['pairs'] as List? ?? [])));
+                  }
+                }
+                return l;
+              }())));
 
   Map? _navTarget(bool next) {
     final i = next ? cur + 1 : cur - 1;
@@ -471,30 +499,83 @@ class _TopicState extends State<TopicScreen> {
     if (!unitLoading && unitErr == null && u0 != null && '${u0['tie'] ?? ''}'.startsWith('http')) {
       final tu = '${u0['tie']}';
       final ex0 = _list(u0['exercise']);
-      final x3 = _list(u0['blocks']).where((b) => b['m3d'] != null || b['links'] is List).toList();
+      final bl0 = _list(u0['blocks']);
+      final x3 = bl0.where((b) => b['m3d'] != null).toList();
+      final lw = <Widget>[
+        for (final b in bl0)
+          if (b['links'] is List)
+            for (var i = 0; i < (b['links'] as List).length; i++)
+              _labButton(context, (b['links'] as List)[i], i),
+      ];
+      final hasHdr = (video.isNotEmpty && cur == 0) || lw.isNotEmpty;
+      final pv = _navTarget(false);
+      final nx = _navTarget(true);
+      Map<String, String> navItem(String k, Map? t) => t == null
+          ? {'k': 'none'}
+          : {
+              'k': k,
+              't': k == 'prev' ? tr('Prev', 'Nyuma') : tr('Next', 'Mbele'),
+              's': '${t['title']}',
+              'u': t['same'] == true ? '' : '${t['topic']}'
+            };
+      final navs = (pv == null && nx == null)
+          ? <Map<String, String>>[]
+          : [navItem('prev', pv), navItem('next', nx)];
+      final bar = jsonEncode({
+        'n': _hex(Color.alphaBlend(ZTheme.accent.value.withAlpha(190), Colors.white)),
+        'q': _hex(ZTheme.accent.value),
+        'b': [
+          if (x3.isNotEmpty) {'k': 'x3', 't': tr('3D / Lab', '3D / Maabara')},
+          if (ex0.isNotEmpty) {'k': 'quiz', 't': 'Quiz (${ex0.length})'},
+          ...navs,
+        ],
+      });
       return Column(children: [
-        Expanded(child: TieNote(key: ValueKey(tu), url: tu)),
-        Container(
-          color: const Color(0xFFFBFCFE),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (x3.isNotEmpty)
-              TextButton.icon(
-                  onPressed: () => showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: const Color(0xFFFBFCFE),
-                      builder: (_) => SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.85,
-                          child: ListView(
-                              padding: const EdgeInsets.all(16),
-                              children: [for (final b in x3) _block(b)]))),
-                  icon: const Icon(Icons.view_in_ar_rounded),
-                  label: Text(tr('3D / Lab', '3D / Maabara'))),
-            if (ex0.isNotEmpty) _quizBtn(u0, ex0),
-            _nav(),
-          ]),
-        ),
+        if (hasHdr)
+          ClipRect(
+              child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: _hdr ? 1.0 : 0.0),
+                  duration: const Duration(milliseconds: 220),
+                  builder: (_, v, child) => Align(
+                      alignment: Alignment.topCenter, heightFactor: v, child: child),
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (video.isNotEmpty && cur == 0)
+                              _VideoBox(key: ValueKey(video), url: video),
+                            ...lw,
+                          ])))),
+        Expanded(
+            child: TieNote(
+          key: ValueKey(tu),
+          url: tu,
+          bar: bar,
+          onScroll: (y) {
+            final h = y < 10 ? true : (y > 80 ? false : _hdr);
+            if (h != _hdr && mounted) setState(() => _hdr = h);
+          },
+          onAct: (a) {
+            if (a == 'quiz') {
+              _openQuiz(u0, ex0);
+            } else if (a == 'prev' || a == 'next') {
+              final t = _navTarget(a == 'next');
+              if (t != null) _go(t);
+            } else if (a == 'x3') {
+              showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFFFBFCFE),
+                  builder: (_) => SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.85,
+                      child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [for (final b in x3) _block(b)])));
+            }
+          },
+        )),
       ]);
     }
     return ListView(
