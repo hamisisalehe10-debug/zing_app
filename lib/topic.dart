@@ -417,7 +417,7 @@ class _TopicState extends State<TopicScreen> {
     final d = unit;
     if (d == null) return [];
     final tie = '${d['tie'] ?? ''}';
-    if (tie.startsWith('http')) {
+    if (false && tie.startsWith('http')) {
       final tw = <Widget>[TieNote(key: ValueKey(tie), url: tie)];
       for (final b in _list(d['blocks'])) {
         if (b['m3d'] != null || b['links'] is List) tw.add(_block(b));
@@ -466,6 +466,36 @@ class _TopicState extends State<TopicScreen> {
                 TextButton(
                     onPressed: _load, child: Text(tr('Try again', 'Jaribu tena'))),
               ])));
+    }
+    final u0 = unit;
+    if (!unitLoading && unitErr == null && u0 != null && '${u0['tie'] ?? ''}'.startsWith('http')) {
+      final tu = '${u0['tie']}';
+      final ex0 = _list(u0['exercise']);
+      final x3 = _list(u0['blocks']).where((b) => b['m3d'] != null || b['links'] is List).toList();
+      return Column(children: [
+        Expanded(child: TieNote(key: ValueKey(tu), url: tu)),
+        Container(
+          color: const Color(0xFFFBFCFE),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (x3.isNotEmpty)
+              TextButton.icon(
+                  onPressed: () => showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: const Color(0xFFFBFCFE),
+                      builder: (_) => SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.85,
+                          child: ListView(
+                              padding: const EdgeInsets.all(16),
+                              children: [for (final b in x3) _block(b)]))),
+                  icon: const Icon(Icons.view_in_ar_rounded),
+                  label: Text(tr('3D / Lab', '3D / Maabara'))),
+            if (ex0.isNotEmpty) _quizBtn(u0, ex0),
+            _nav(),
+          ]),
+        ),
+      ]);
     }
     return ListView(
       controller: _sc,
