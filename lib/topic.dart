@@ -245,7 +245,7 @@ class _TopicState extends State<TopicScreen> {
                   }
                 }
                 return l;
-              }())));
+              }()))));
 
   Map? _navTarget(bool next) {
     final i = next ? cur + 1 : cur - 1;
