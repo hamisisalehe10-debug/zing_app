@@ -23,22 +23,15 @@ class _TieNoteState extends State<TieNote> {
  var w=document.createElement("div");
  w.style.cssText="margin:28px 0 40px;font-family:Poppins,sans-serif";
  var row=document.createElement("div");
- row.style.cssText="display:flex;gap:12px;margin-top:16px";
+ row.style.cssText="display:flex;justify-content:space-between;gap:12px;margin-top:16px";
  var hn=0;
  B.b.forEach(function(x){
   var a=document.createElement("div");
   if(x.k==="none"){a.style.cssText="flex:1";row.appendChild(a);return;}
   var full=(x.k==="x3"||x.k==="quiz");
-  a.style.cssText="background:"+(full?B.q:B.n)+";color:#fff;border-radius:14px;-webkit-tap-highlight-color:transparent;"+(full?"text-align:center;font-weight:600;font-size:17px;padding:14px;margin-top:8px":"flex:1;min-width:0;padding:12px;text-align:"+(x.k==="next"?"right":"left"));
-  if(full){a.textContent=x.t;w.appendChild(a);}
-  else{
-   hn++;
-   var l=document.createElement("div");l.textContent=x.t;l.style.cssText="font-size:12px;font-weight:600;opacity:.75";
-   var t=document.createElement("div");t.textContent=x.s;t.style.cssText="font-size:14px;font-weight:700;line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden";
-   a.appendChild(l);a.appendChild(t);
-   if(x.u){var u=document.createElement("div");u.textContent=x.u;u.style.cssText="font-size:11px;font-weight:500;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";a.appendChild(u);}
-   row.appendChild(a);
-  }
+  a.style.cssText="background:"+(full?B.q:B.n)+";color:#fff;border-radius:14px;-webkit-tap-highlight-color:transparent;text-align:center;font-weight:600;"+(full?"font-size:17px;padding:12px 40px;display:block;width:max-content;margin:8px auto 0":"font-size:18px;padding:12px 28px");
+  a.textContent=x.t;
+  if(full)w.appendChild(a);else{hn++;row.appendChild(a);}
   a.addEventListener("click",function(){N.postMessage(x.k);});
  });
  if(hn>0)w.appendChild(row);
