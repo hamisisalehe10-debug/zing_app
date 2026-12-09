@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -99,18 +101,47 @@ class Api {
   static Map<String, dynamic> _net() =>
       {'error': 'Network error. Check your connection.'};
 
+  static Future<File> _cf(String path) async {
+    final d = await getApplicationSupportDirectory();
+    final dir = Directory('${d.path}/apicache');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    var a = 2166136261, b = 5381;
+    for (final c in path.codeUnits) {
+      a = ((a ^ c) * 16777619) & 0xFFFFFFFF;
+      b = ((b * 33) + c) & 0xFFFFFFFF;
+    }
+    return File('${dir.path}/${a.toRadixString(16)}${b.toRadixString(16)}.json');
+  }
+
   static Future<Map<String, dynamic>> get(String path) async {
+    final skip = path.contains('a=csrf');
     try {
       final r = await http
           .get(Uri.parse(baseUrl + path), headers: _headers())
           .timeout(const Duration(seconds: 15));
       await _store(r);
-      return _parse(r);
+      final d = _parse(r);
+      if (!skip && r.statusCode == 200 && d['error'] == null) {
+        try {
+          await (await _cf(path)).writeAsBytes(r.bodyBytes);
+        } catch (_) {}
+      }
+      return d;
     } catch (e) {
       lastErr = e.toString();
+      if (!skip) {
+        try {
+          final f = await _cf(path);
+          if (await f.exists()) {
+            final d = jsonDecode(utf8.decode(await f.readAsBytes()));
+            if (d is Map) return Map<String, dynamic>.from(d);
+          }
+        } catch (_) {}
+      }
       return _net();
     }
   }
+
 
   static Future<void> _ensureCsrf({bool force = false}) async {
     if (_csrf.isNotEmpty && !force) return;

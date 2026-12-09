@@ -31,7 +31,7 @@ class _TieNoteState extends State<TieNote> {
  B.b.forEach(function(x){
   var a=document.createElement("div");
   if(x.k==="none"){a.style.cssText="flex:1";row.appendChild(a);return;}
-  var full=(x.k==="x3"||x.k==="quiz");
+  var full=(x.k==="x3"||x.k==="quiz"||x.k==="rev");
   a.style.cssText="background:"+(full?B.q:B.n)+";color:#fff;border-radius:14px;-webkit-tap-highlight-color:transparent;text-align:center;font-weight:600;"+(full?"font-size:17px;padding:12px 40px;display:block;width:max-content;margin:8px auto 0":"font-size:18px;padding:12px 28px");
   a.textContent=x.t;
   if(full)w.appendChild(a);else{hn++;row.appendChild(a);}
@@ -43,6 +43,28 @@ class _TieNoteState extends State<TieNote> {
  function chk(){lng=document.documentElement.scrollHeight>window.innerHeight*2.5;}
  setTimeout(chk,800);setTimeout(chk,2500);
  window.addEventListener("scroll",function(){if(lng)N.postMessage("S:"+window.scrollY);},{passive:true});
+})();
+''';
+
+  static const _sw = r'''
+(function(){
+ if(!("serviceWorker" in navigator)||!window.caches)return;
+ navigator.serviceWorker.register("/sw.js").then(function(){return navigator.serviceWorker.ready;}).then(function(){
+  setTimeout(function(){
+   caches.open("zn1").then(function(c){
+    var us=[location.href];
+    document.querySelectorAll("img[src],link[href],script[src]").forEach(function(e){us.push(e.currentSrc||e.src||e.href);});
+    performance.getEntriesByType("resource").forEach(function(e){us.push(e.name);});
+    us.forEach(function(u){
+     if(!/^https?:/.test(u)||/\/api\//.test(u)||/\.(mp4|webm)(\?|$)/i.test(u))return;
+     c.match(u).then(function(m){
+      if(m)return;
+      fetch(u,{mode:u.indexOf(location.origin)==0?"same-origin":"no-cors"}).then(function(r){c.put(u,r);}).catch(function(){});
+     });
+    });
+   });
+  },1500);
+ }).catch(function(){});
 })();
 ''';
 
@@ -72,6 +94,7 @@ class _TieNoteState extends State<TieNote> {
           if (!mounted) return;
           setState(() => _ready = true);
           _c.runJavaScript(_js.replaceFirst('__BAR__', widget.bar));
+          _c.runJavaScript(_sw);
           if (!_off && widget.ck != null) ZCache.saveHtml(widget.url, widget.ck!);
         },
         onNavigationRequest: (r) =>

@@ -6,6 +6,7 @@ import 'stats.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'tie_note.dart';
+import 'revision.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -525,6 +526,7 @@ class _TopicState extends State<TopicScreen> {
     if (!unitLoading && unitErr == null && u0 != null && '${u0['tie'] ?? ''}'.startsWith('http')) {
       final tu = '${u0['tie']}';
       final ex0 = _list(u0['exercise']);
+      final isRev = RegExp('revision', caseSensitive: false).hasMatch('${u0['title'] ?? ''}');
       final bl0 = _list(u0['blocks']);
       final x3 = bl0.where((b) => b['m3d'] != null).toList();
       final lw = <Widget>[
@@ -552,6 +554,7 @@ class _TopicState extends State<TopicScreen> {
         'q': _hex(ZTheme.accent.value),
         'b': [
           if (x3.isNotEmpty) {'k': 'x3', 't': tr('3D / Lab', '3D / Maabara')},
+          if (isRev) {'k': 'rev', 't': 'Revision exercise'},
           if (ex0.isNotEmpty) {'k': 'quiz', 't': 'Quiz (${ex0.length})'},
           ...navs,
         ],
@@ -590,6 +593,8 @@ class _TopicState extends State<TopicScreen> {
             } else if (a == 'prev' || a == 'next') {
               final t = _navTarget(a == 'next');
               if (t != null) _go(t);
+            } else if (a == 'rev') {
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisionScreen(lid: '${u0['id']}', title: '${u0['title'] ?? ''}')));
             } else if (a == 'x3') {
               showModalBottomSheet(
                   context: context,
