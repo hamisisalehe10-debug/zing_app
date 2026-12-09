@@ -1,3 +1,4 @@
+import 'zcache.dart';
 import 'm3d.dart';
 import 'lab_screen.dart';
 import 'ls_scale.dart';
@@ -94,6 +95,19 @@ class _TopicState extends State<TopicScreen> {
     }
   }
 
+  Future<void> _prefetch(int j) async {
+    if (j < 0 || j >= units.length) return;
+    final uid = '${units[j]['id']}';
+    try {
+      final d = await Api.get(
+          '/api/catalog.php?a=unit&l=${Uri.encodeComponent(uid)}');
+      if (d['ok'] != true) return;
+      await ZCache.put('u$uid', jsonEncode(d));
+      final t = '${d['tie'] ?? ''}';
+      if (t.startsWith('http')) await ZCache.saveHtml(t, 'h$uid');
+    } catch (_) {}
+  }
+
   Future<void> _loadUnit(int i) async {
     LStats.openUnit(widget.subjectName, widget.id, '${units[i]['id']}');
     setState(() {
@@ -104,9 +118,21 @@ class _TopicState extends State<TopicScreen> {
       unit = null;
     });
     if (_sc.hasClients) _sc.jumpTo(0);
-    final d = await Api.get(
-        '/api/catalog.php?a=unit&l=${Uri.encodeComponent('${units[i]['id']}')}');
+    final uid = '${units[i]['id']}';
+    var d = await Api.get(
+        '/api/catalog.php?a=unit&l=${Uri.encodeComponent(uid)}');
+    if (d['ok'] == true) {
+      ZCache.put('u$uid', jsonEncode(d));
+    } else {
+      final c = await ZCache.get('u$uid');
+      if (c != null) {
+        try {
+          d = jsonDecode(c);
+        } catch (_) {}
+      }
+    }
     if (!mounted || cur != i) return;
+    _prefetch(i + 1);
     setState(() {
       unitLoading = false;
       if (d['ok'] == true) {
@@ -553,6 +579,7 @@ class _TopicState extends State<TopicScreen> {
           key: ValueKey(tu),
           url: tu,
           bar: bar,
+          ck: 'h${units[cur]['id']}',
           onScroll: (y) {
             final h = y < 10 ? true : (y > 80 ? false : _hdr);
             if (h != _hdr && mounted) setState(() => _hdr = h);

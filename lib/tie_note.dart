@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'zcache.dart';
 
 class TieNote extends StatefulWidget {
   final String url;
   final String bar;
   final void Function(String)? onAct;
   final void Function(double)? onScroll;
-  const TieNote({super.key, required this.url, this.bar = '{"b":[]}', this.onAct, this.onScroll});
+  final String? ck;
+  const TieNote({super.key, required this.url, this.bar = '{"b":[]}', this.onAct, this.onScroll, this.ck});
   @override
   State<TieNote> createState() => _TieNoteState();
 }
@@ -14,6 +16,7 @@ class TieNote extends StatefulWidget {
 class _TieNoteState extends State<TieNote> {
   late final WebViewController _c;
   bool _ready = false;
+  bool _off = false;
 
   static const _js = r'''
 (function(){
@@ -52,17 +55,24 @@ class _TieNoteState extends State<TieNote> {
       ..setBackgroundColor(Colors.white)
       ..addJavaScriptChannel('N', onMessageReceived: (m) {
         final s = m.message;
-        if (s.startsWith('S:')) {
+        if (s == 'retry') {
+          _off = false;
+          _c.loadRequest(Uri.parse(widget.url));
+        } else if (s.startsWith('S:')) {
           widget.onScroll?.call(double.tryParse(s.substring(2)) ?? 0);
         } else {
           widget.onAct?.call(s);
         }
       })
       ..setNavigationDelegate(NavigationDelegate(
+        onWebResourceError: (e) {
+          if (e.isForMainFrame != false) _fallback();
+        },
         onPageFinished: (_) {
           if (!mounted) return;
           setState(() => _ready = true);
           _c.runJavaScript(_js.replaceFirst('__BAR__', widget.bar));
+          if (!_off && widget.ck != null) ZCache.saveHtml(widget.url, widget.ck!);
         },
         onNavigationRequest: (r) =>
             r.url.startsWith(base) || r.url == 'about:blank'
@@ -70,6 +80,18 @@ class _TieNoteState extends State<TieNote> {
                 : NavigationDecision.prevent,
       ))
       ..loadRequest(Uri.parse(widget.url));
+  }
+
+  Future<void> _fallback() async {
+    if (_off) return;
+    _off = true;
+    final h = widget.ck == null ? null : await ZCache.get(widget.ck!);
+    if (!mounted) return;
+    if (h != null) {
+      await _c.loadHtmlString(h, baseUrl: widget.url);
+    } else {
+      await _c.loadHtmlString(ZCache.offHtml);
+    }
   }
 
   @override
