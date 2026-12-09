@@ -4,9 +4,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 class TieNote extends StatefulWidget {
   final String url;
   final String bar;
-  final void Function(String) onAct;
-  final void Function(double) onScroll;
-  const TieNote({super.key, required this.url, this.bar = '{"b":[]}', required this.onAct, required this.onScroll});
+  final void Function(String)? onAct;
+  final void Function(double)? onScroll;
+  const TieNote({super.key, required this.url, this.bar = '{"b":[]}', this.onAct, this.onScroll});
   @override
   State<TieNote> createState() => _TieNoteState();
 }
@@ -60,9 +60,9 @@ class _TieNoteState extends State<TieNote> {
       ..addJavaScriptChannel('N', onMessageReceived: (m) {
         final s = m.message;
         if (s.startsWith('S:')) {
-          widget.onScroll(double.tryParse(s.substring(2)) ?? 0);
+          widget.onScroll?.call(double.tryParse(s.substring(2)) ?? 0);
         } else {
-          widget.onAct(s);
+          widget.onAct?.call(s);
         }
       })
       ..setNavigationDelegate(NavigationDelegate(
