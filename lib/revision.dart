@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
+import 'quick_grade.dart';
 
 const _rc = Color(0xFF56ADE8);
 
@@ -100,18 +101,29 @@ class _RevState extends State<RevisionScreen> {
       }
     }
     done = true;
+    await _flush();
     await _save();
     if (mounted) setState(() => busy = false);
     _flush();
   }
 
   Future<void> _flush() async {
+    var ch = false;
     for (var i = 0; i < qs.length; i++) {
       final r = res['$i'];
       if (r is! Map || r['st'] != 'pend') continue;
-      final d = await Api.post('/api/rev.php?a=grade', {'l': widget.lid, 'i': i, 'a': '${ans[i] ?? ''}'});
-      if (d['error'] != null || d['s'] == null) return;
-      res['$i'] = {'s': d['s'], 'mx': r['mx'], 'f': '${d['f'] ?? ''}', 'st': 'done'};
+      final q = qs[i];
+      final mx = r['mx'] is num ? r['mx'] as num : 2;
+      final g = quickGrade('${ans[i] ?? ''}', '${q['ma'] ?? ''}', mx, question: '${q['q'] ?? ''}');
+      res['$i'] = {
+        's': g.score,
+        'mx': mx,
+        'st': 'done',
+        'f': g.missing.isEmpty ? '' : 'Missing key points: ${g.missing.take(6).join(', ')}'
+      };
+      ch = true;
+    }
+    if (ch) {
       await _save();
       if (mounted) setState(() {});
     }
