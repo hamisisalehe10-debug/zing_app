@@ -110,7 +110,7 @@ class _M3dFigureState extends State<M3dFigure> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_on && _auto < 3) {
+      if (mounted && !_on && _auto < 0) {
         _auto++;
         _counted = true;
         _open3d();
