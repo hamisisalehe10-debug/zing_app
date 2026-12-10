@@ -64,5 +64,5 @@ QuickGrade quickGrade(String answer, String model, num pts, {String question = '
   final need = keys.length <= 2 ? 1.0 : 0.75;
   final frac = (cov / need).clamp(0.0, 1.0);
   final sc = ((p * frac) * 2).round() / 2;
-  return QuickGrade(sc > p ? p : sc, missing);
+  return QuickGrade((sc > p ? p : sc).toDouble(), missing);
 }
