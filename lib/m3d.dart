@@ -28,7 +28,7 @@ class _Model3dState extends State<Model3dScreen> {
     });
     _wc = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF14375F))
+      ..setBackgroundColor(const Color(0xFFFFFFFF))
       ..setNavigationDelegate(NavigationDelegate(onProgress: (p) {
         if (mounted) setState(() => _p = p);
       }))
@@ -37,7 +37,7 @@ class _Model3dState extends State<Model3dScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF14375F),
+        backgroundColor: const Color(0xFFFFFFFF),
         appBar: AppBar(
           backgroundColor: const Color(0xFF6CB4E8),
           foregroundColor: Colors.white,
@@ -103,13 +103,34 @@ class _M3dFigureState extends State<M3dFigure> {
   double _h = 300;
   int _p = 0;
 
+  static int _auto = 0;
+  bool _counted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_on && _auto < 3) {
+        _auto++;
+        _counted = true;
+        _open3d();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_counted) _auto--;
+    super.dispose();
+  }
+
   void _open3d() {
     final sz = _k.currentContext?.size;
     if (sz != null) _h = sz.height.clamp(260.0, 460.0).toDouble();
     if (_wc == null) {
       final c = WebViewController();
       c.setJavaScriptMode(JavaScriptMode.unrestricted);
-      c.setBackgroundColor(const Color(0xFFEAF1F6));
+      c.setBackgroundColor(const Color(0xFFFFFFFF));
       c.setNavigationDelegate(NavigationDelegate(onProgress: (p) {
         if (mounted) setState(() => _p = p);
       }, onPageFinished: (_) {
