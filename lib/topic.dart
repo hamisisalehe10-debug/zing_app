@@ -553,7 +553,6 @@ class _TopicState extends State<TopicScreen> {
         'n': _hex(Color.alphaBlend(ZTheme.accent.value.withAlpha(190), Colors.white)),
         'q': _hex(ZTheme.accent.value),
         'b': [
-          if (x3.isNotEmpty) {'k': 'x3', 't': tr('3D / Lab', '3D / Maabara')},
           if (isRev) {'k': 'rev', 't': 'Revision exercise'},
           if (ex0.isNotEmpty) {'k': 'quiz', 't': 'Quiz (${ex0.length})'},
           ...navs,

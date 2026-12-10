@@ -28,7 +28,7 @@ class _Model3dState extends State<Model3dScreen> {
     });
     _wc = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF14375F))
+      ..setBackgroundColor(const Color(0xFFFFFFFF))
       ..setNavigationDelegate(NavigationDelegate(onProgress: (p) {
         if (mounted) setState(() => _p = p);
       }))
@@ -37,7 +37,7 @@ class _Model3dState extends State<Model3dScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF14375F),
+        backgroundColor: const Color(0xFFFFFFFF),
         appBar: AppBar(
           backgroundColor: const Color(0xFF6CB4E8),
           foregroundColor: Colors.white,
@@ -109,7 +109,7 @@ class _M3dFigureState extends State<M3dFigure> {
     if (_wc == null) {
       final c = WebViewController();
       c.setJavaScriptMode(JavaScriptMode.unrestricted);
-      c.setBackgroundColor(const Color(0xFFEAF1F6));
+      c.setBackgroundColor(const Color(0xFFFFFFFF));
       c.setNavigationDelegate(NavigationDelegate(onProgress: (p) {
         if (mounted) setState(() => _p = p);
       }, onPageFinished: (_) {
@@ -244,14 +244,6 @@ const Map<String, List<String>> _m3dAlias = {
   'u-tube': ['u tube', 'u shaped tube', 'manometer'],
 };
 // modeli za zamani za three.js (m3d.php): zinatambuliwa kwa majina mahususi tu
-const Map<String, List<String>> _m3dBuiltin = {
-  'atom': ['bohr model', 'atom model', 'atom'],
-  'water': ['water molecule', 'h2o molecule'],
-  'dna': ['dna', 'double helix'],
-  'solar': ['solar system'],
-  'cell': ['animal cell'],
-  'plantcell': ['plant cell'],
-};
 
 Future<List<Map<String, dynamic>>>? _m3dList;
 Future<List<Map<String, dynamic>>> _m3dModels() {
@@ -281,7 +273,7 @@ Future<String?> m3dDetect(String text) async {
   }
   final ms = await _m3dModels();
   final cand = <String, List<String>>{};
-  _m3dBuiltin.forEach((k, v) => cand[k] = List<String>.from(v));
+  // maumbo ya zamani yameondolewa: 3D inatoka kwenye shelf (models.json) tu
   for (final m in ms) {
     final id = m['id'];
     if (id is! String) continue;
@@ -345,7 +337,34 @@ class _M3dAutoState extends State<_M3dAuto> {
 
 /// Inaweka 3D ndani ya picha: kifaa kinatambuliwa kutoka majina ndani ya SVG (na [hint] = maandishi ya karibu).
 /// Alama <!--m3d:id--> ni mbadala tu kama hakuna kifaa cha kabati kinachotambuliwa. <!--m3d:none--> inazuia 3D.
-Widget m3dWrap(String svg, Widget child, {String hint = ''}) {
+final RegExp _animMark = RegExp(r'<!--anim:(https?://[^\s<>"]+?)-->');
+
+/// Animation (GIF/WebP) zilizowekwa kwenye SVG kwa alama <!--anim:URL--> zinaonyeshwa chini ya picha.
+Widget _animBelow(String svg, Widget w) {
+  final urls = _animMark.allMatches(svg).map((e) => e.group(1)!).toList();
+  if (urls.isEmpty) return w;
+  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+    w,
+    for (final u in urls)
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.network(u,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              loadingBuilder: (c, ch, pr) => pr == null
+                  ? ch
+                  : const SizedBox(height: 140, child: Center(child: CircularProgressIndicator())),
+              errorBuilder: (c, e, st) => const SizedBox.shrink()),
+        ),
+      ),
+  ]);
+}
+
+Widget m3dWrap(String svg, Widget child, {String hint = ''}) => _animBelow(svg, _m3dWrap0(svg, child, hint: hint));
+
+Widget _m3dWrap0(String svg, Widget child, {String hint = ''}) {
   final m = _m3dMark.firstMatch(svg);
   if (m != null && m.group(1) == 'none') return child;
   if (m != null) return M3dFigure(model: m.group(1)!, child: child);
