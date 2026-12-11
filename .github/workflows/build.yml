@@ -24,6 +24,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -57,7 +66,7 @@ jobs:
             yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" && break
             echo "jaribio $i limeshindwa"; sleep 20
           done
-      - run: flutter build apk --release --build-number=${{ steps.ver.outputs.code }} --build-name=1.0.${{ steps.ver.outputs.code }}
+      - run: flutter build apk --release --target-platform android-arm,android-arm64 --build-number=${{ steps.ver.outputs.code }} --build-name=1.0.${{ steps.ver.outputs.code }}
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
       - name: Release
