@@ -1,4 +1,5 @@
 import 'package:google_fonts/google_fonts.dart';
+import 'za_ui.dart';
 import 'stats.dart';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
@@ -23,7 +24,7 @@ const Color _tieInk = Color(0xFF1B2A41);
 const Color _tieMute = Color(0xFF6B7785);
 TextStyle _zp(double s,
         {FontWeight w = FontWeight.w600, Color c = _tieInk, double? h}) =>
-    GoogleFonts.poppins(fontSize: s, fontWeight: w, color: c, height: h);
+    GoogleFonts.inter(fontSize: s, fontWeight: w, color: c, height: h);
 
 const Map<String, String> _imgHeaders = {
   'User-Agent': 'Zing-ZA/1.0 (https://zingapp.alwaysdata.net)'
@@ -1009,7 +1010,7 @@ class _Answer extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         SizedBox(
-          height: 120,
+          height: 170,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: imgs.length,
@@ -1029,20 +1030,20 @@ class _Answer extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(_s(m['src']),
                       headers: _imgHeaders,
-                      height: 120,
-                      width: 120 * ar,
+                      height: 170,
+                      width: 170 * ar,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                          width: 120,
-                          height: 120,
+                          width: 170,
+                          height: 170,
                           color: const Color(0xFFF0F0F0),
                           child: const Icon(Icons.broken_image_outlined,
                               color: _grey)),
                       loadingBuilder: (_, child, p) => p == null
                           ? child
                           : Container(
-                              width: 120,
-                              height: 120,
+                              width: 170,
+                              height: 170,
                               color: const Color(0xFFF0F0F0))),
                 ),
               );
@@ -1376,8 +1377,8 @@ class _Answer extends StatelessWidget {
   Widget build(BuildContext context) {
     final evidence = _l(d['evidence']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _s(d['mode']) == 'ai' ? ZaReveal(child: _aiBody(context)) : _paragraph(context),
       _images(context),
-      _s(d['mode']) == 'ai' ? _aiBody(context) : _paragraph(context),
       if (_s(d['mode']) == 'ai' && evidence.isNotEmpty)
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
