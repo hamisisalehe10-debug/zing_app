@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'zcache.dart';
 import 'm3d.dart';
 import 'lab_screen.dart';
@@ -49,6 +50,7 @@ class _TopicState extends State<TopicScreen> {
   bool _hdr = true;
   List<Map<String, dynamic>> units = [];
   String video = '';
+  String videoHd = '';
   bool loading = true, unitLoading = false;
   String? err, unitErr;
   int cur = 0;
@@ -87,6 +89,7 @@ class _TopicState extends State<TopicScreen> {
       loading = false;
       units = _list(d['units']);
       video = '${d['video'] ?? ''}';
+      videoHd = '${d['video_hd'] ?? ''}';
     });
     if (units.isNotEmpty) {
       final i = widget.lessonId.isEmpty
@@ -573,7 +576,7 @@ class _TopicState extends State<TopicScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (video.isNotEmpty && cur == 0)
-                              _VideoBox(key: ValueKey(video), url: video),
+                              _VideoBox(key: ValueKey(video + videoHd), url: video, hd: videoHd),
                             ...lw,
                           ])))),
         Expanded(
@@ -616,7 +619,7 @@ class _TopicState extends State<TopicScreen> {
         if (video.isNotEmpty && cur == 0)
           Padding(
               padding: const EdgeInsets.only(bottom: 18),
-              child: _VideoBox(key: ValueKey(video), url: video)),
+              child: _VideoBox(key: ValueKey(video + videoHd), url: video, hd: videoHd)),
         Text(widget.title, style: _p(20, FontWeight.w700, _ink)),
         if (units.isNotEmpty)
           Padding(
@@ -661,7 +664,8 @@ class _TopicState extends State<TopicScreen> {
 
 class _VideoBox extends StatefulWidget {
   final String url;
-  const _VideoBox({super.key, required this.url});
+  final String hd;
+  const _VideoBox({super.key, required this.url, this.hd = ''});
   @override
   State<_VideoBox> createState() => _VideoBoxState();
 }
@@ -669,21 +673,40 @@ class _VideoBox extends StatefulWidget {
 class _VideoBoxState extends State<_VideoBox> {
   late final WebViewController c;
 
+  // Wi-Fi au Ethernet -> HD; data ya simu -> 360p
+  Future<String> _pick() async {
+    if (widget.hd.isEmpty) return widget.url;
+    try {
+      final dynamic r = await Connectivity().checkConnectivity();
+      final List list = r is List ? r : [r];
+      final fast = list.contains(ConnectivityResult.wifi) ||
+          list.contains(ConnectivityResult.ethernet);
+      return fast ? widget.hd : widget.url;
+    } catch (_) {
+      return widget.url;
+    }
+  }
+
+  Future<void> _load() async {
+    final url = await _pick();
+    final isFile = RegExp(r'\.(mp4|webm|mov|m4v|m3u8)(\?|$)')
+        .hasMatch(url.toLowerCase());
+    if (isFile) {
+      final src = const HtmlEscape(HtmlEscapeMode.attribute).convert(url);
+      await c.loadHtmlString(
+          '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000;height:100%}video{width:100%;height:100%;object-fit:contain}</style></head><body><video controls playsinline preload="metadata" src="$src"></video></body></html>');
+    } else {
+      await c.loadRequest(Uri.parse(url));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    final isFile = RegExp(r'\.(mp4|webm|mov|m4v|m3u8)(\?|$)')
-        .hasMatch(widget.url.toLowerCase());
     c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black);
-    if (isFile) {
-      final src = const HtmlEscape(HtmlEscapeMode.attribute).convert(widget.url);
-      c.loadHtmlString(
-          '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#000;height:100%}video{width:100%;height:100%;object-fit:contain}</style></head><body><video controls playsinline preload="metadata" src="$src"></video></body></html>');
-    } else {
-      c.loadRequest(Uri.parse(widget.url));
-    }
+    _load();
   }
 
   @override

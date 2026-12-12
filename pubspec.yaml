@@ -5,6 +5,7 @@ version: 1.0.17+17
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
+  connectivity_plus: ^6.1.0
   flutter:
     sdk: flutter
   gpt_markdown: ^1.1.0
