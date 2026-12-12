@@ -1,3 +1,4 @@
+import 'seasonal.dart';
 import 'stats.dart';
 import 'lang.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class ZingApp extends StatelessWidget {
           return MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(sc * 0.85)),
-            child: child ?? const SizedBox.shrink(),
+            child: SeasonalOverlay(child: child ?? const SizedBox.shrink()),
           );
         },
         title: 'HaSwa',
