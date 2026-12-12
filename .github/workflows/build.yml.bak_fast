@@ -1,0 +1,89 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
+          sudo apt-get clean
+          docker system prune -af || true
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=android --org com.zing --project-name zing_app .
+      - name: Patch Android
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application android:usesCleartextTraffic="true"#' $M
+          sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent></queries>\n    <application#' $M
+          sed -i 's#android:label="[^"]*"#android:label="HaSwa"#' $M
+          grep -q 'android:allowBackup' $M || sed -i 's#android:usesCleartextTraffic="true"#android:usesCleartextTraffic="true" android:allowBackup="false"#' $M
+          cp -r android_patch/res/. android/app/src/main/res/
+      - name: Firebase
+        run: python3 tools/firebase_patch.py
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > android/app/zing-release.jks
+          python3 tools/sign.py
+          sh tools/nolint.sh
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+      - name: Version
+        id: ver
+        run: echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - name: Install CMake (with retry)
+        run: |
+          for i in 1 2 3; do
+            yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" && break
+            echo "jaribio $i limeshindwa"; sleep 20
+          done
+      - run: flutter build apk --release --build-number=${{ steps.ver.outputs.code }} --build-name=1.0.${{ steps.ver.outputs.code }}
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish update
+        if: "contains(github.event.head_commit.message, '[release]')"
+        env:
+          CI_TOKEN: ${{ secrets.CI_TOKEN }}
+          MSG: ${{ github.event.head_commit.message }}
+          CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          NOTES=$(printf '%s' "$MSG" | head -n1 | sed 's/\[release\]//g; s/\[force\]//g; s/^ *//; s/ *$//')
+          FORCE=0
+          case "$MSG" in *"[force]"*) FORCE=1;; esac
+          curl -sS --max-time 900 \
+            --form-string "token=$CI_TOKEN" \
+            --form-string "code=$CODE" \
+            --form-string "vname=1.0.$CODE" \
+            --form-string "notes=$NOTES" \
+            --form-string "force=$FORCE" \
+            -F "apk=@build/app/outputs/flutter-apk/app-release.apk" \
+            https://zingapp.alwaysdata.net/admin/ci_publish.php | tee out.json
+          echo
+          grep -q '"ok":true' out.json

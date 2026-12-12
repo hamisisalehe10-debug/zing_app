@@ -404,13 +404,7 @@ class _ZaState extends State<ZaScreen> {
         padding: const EdgeInsets.fromLTRB(16, 10, 10, 8),
         child: Row(children: [
           Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(colors: [ac, ac.withAlpha(190)])),
-            child: const Icon(Icons.auto_awesome_rounded,
-                color: Colors.white, size: 26),
+            width: 38, height: 38, decoration: BoxDecoration( shape: BoxShape.circle, gradient: LinearGradient(colors: [ac, ac.withAlpha(190)])), child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -420,11 +414,8 @@ class _ZaState extends State<ZaScreen> {
                 Text('HaSwa AI',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: _zp(21, w: FontWeight.w700)),
-                Text(tr('Smart learning companion', 'Msaidizi wa kujifunza'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _zp(12.5, w: FontWeight.w400, c: _tieMute)),
+                    style: _zp(17, w: FontWeight.w600)),
+                
               ])),
           _hbtn(ac, Icons.history_rounded, tr('History', 'Historia'),
               busy ? null : _openHistory),
@@ -566,15 +557,7 @@ class _ZaState extends State<ZaScreen> {
           child: Container(
             margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [ac, ac.withAlpha(200)]),
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(22),
-                    topRight: Radius.circular(22),
-                    bottomLeft: Radius.circular(22),
-                    bottomRight: Radius.circular(6))),
-            child: Text(t,
-                style: _zp(15.5, c: Colors.white, h: 1.35)),
+            decoration: const BoxDecoration( color: Color(0xFFEDEBE4), borderRadius: BorderRadius.only( topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomLeft: Radius.circular(18), bottomRight: Radius.circular(4))), child: Text(t, style: _zp(15, w: FontWeight.w400, h: 1.4)),
           ),
         ),
       );
@@ -683,7 +666,7 @@ class _ZaState extends State<ZaScreen> {
     }
     if (busy) items.add(_thinking());
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
+      backgroundColor: const Color(0xFFFAFAF7),
       body: SafeArea(
         bottom: false,
         child: Column(children: [
@@ -1353,48 +1336,135 @@ class _Answer extends StatelessWidget {
   }
 
 
+  TextStyle _serif() => GoogleFonts.sourceSerif4(
+      fontSize: 16.5, fontWeight: FontWeight.w400, color: _tieInk, height: 1.65);
+
+  Widget _md(String t) {
+    if (t.trim().isEmpty) return const SizedBox.shrink();
+    return GptMarkdown(
+      t.trim(),
+      style: _serif(),
+      codeBuilder: (ctx, name, code, closed) => ZaBlock(
+          name: name,
+          code: code,
+          fallback: ZaCodeCard(name: name, code: code)),
+    );
+  }
+
+  // One picture placed inside the answer, right after the first paragraph.
+  Widget _inlineImage(BuildContext c) {
+    final imgs = _l(d['images']);
+    if (imgs.isEmpty) return const SizedBox.shrink();
+    final m = imgs.first;
+    final w = (m['w'] is num && (m['w'] as num) > 0) ? (m['w'] as num) : 500;
+    final h = (m['h'] is num && (m['h'] as num) > 0) ? (m['h'] as num) : 375;
+    final ar = (w / h).clamp(1.0, 1.8).toDouble();
+    final cap = _s(m['alt']).isNotEmpty ? _s(m['alt']) : _s(m['title']);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        GestureDetector(
+          onTap: () => Navigator.of(c).push(MaterialPageRoute<void>(
+              fullscreenDialog: true, builder: (_) => _Viewer(imgs, 0))),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: AspectRatio(
+              aspectRatio: ar,
+              child: Image.network(_s(m['src']),
+                  headers: _imgHeaders,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                      color: const Color(0xFFF0F0F0),
+                      child: const Icon(Icons.broken_image_outlined,
+                          color: _grey)),
+                  loadingBuilder: (_, child, p) => p == null
+                      ? child
+                      : Container(color: const Color(0xFFF0F0F0))),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+            cap.isNotEmpty
+                ? cap
+                : tr('Tap the picture for credit and license',
+                    'Gusa picha kuona mwandishi na leseni'),
+            style: _zp(12.5, w: FontWeight.w400, c: _tieMute),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis),
+      ]),
+    );
+  }
+
+  // "From Zing" lesson pills (no Wikipedia / DuckDuckGo).
+  Widget _fromRow(BuildContext c) {
+    final ss = _l(d['sources']).where((s) => _s(s['kind']) == 'zing').toList();
+    if (ss.isEmpty) return const SizedBox.shrink();
+    final shown = ss.take(2).toList();
+    final more = ss.length - shown.length;
+    Widget pill(String label, VoidCallback on) => GestureDetector(
+        onTap: on,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40, maxWidth: 220),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+              color: const Color(0xFFE3F5F0),
+              borderRadius: BorderRadius.circular(22)),
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _zp(13, c: const Color(0xFF0B6B57))),
+        ));
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(tr('From Zing', 'Kutoka Zing'),
+                style: _zp(12.5, w: FontWeight.w400, c: _tieMute)),
+            for (final s in shown) pill(_s(s['name']), () => _srcTap(c, s)),
+            if (more > 0) pill('+$more', () => _sheet(c)),
+          ]),
+    );
+  }
+
   Widget _aiBody(BuildContext c) {
     final ps = _l(d['parts']);
-    final txt = ps.isEmpty ? '' : _s(ps.first['text']);
-    if (txt.trim().isEmpty) return _paragraph(c);
+    final txt = ps.isEmpty ? '' : _s(ps.first['text']).trim();
+    if (txt.isEmpty) return _paragraph(c);
+    var cut = txt.indexOf('\n\n');
+    if (cut > 0 && txt.substring(0, cut).split('```').length % 2 == 0) {
+      cut = -1; // do not split inside a code block
+    }
+    final first = cut <= 0 ? txt : txt.substring(0, cut);
+    final rest = cut <= 0 ? '' : txt.substring(cut + 2);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14, top: 4),
+      padding: const EdgeInsets.only(bottom: 10, top: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        GptMarkdown(
-          txt,
-          style: _t(16.5, w: FontWeight.w500, h: 1.6),
-          codeBuilder: (ctx, name, code, closed) =>
-              ZaBlock(name: name, code: code, fallback: ZaCodeCard(name: name, code: code)),
-        ),
+        _md(first),
+        _inlineImage(c),
+        _md(rest),
         const SizedBox(height: 4),
         ZaAnswerActions(text: txt),
-        _pill(c),
+        _fromRow(c),
       ]),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final evidence = _l(d['evidence']);
+    final ps = _l(d['parts']);
+    final hasTxt = _s(d['mode']) == 'ai' &&
+        ps.isNotEmpty &&
+        _s(ps.first['text']).trim().isNotEmpty;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _s(d['mode']) == 'ai' ? ZaReveal(child: _aiBody(context)) : _paragraph(context),
-      _images(context),
-      if (_s(d['mode']) == 'ai' && evidence.isNotEmpty)
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(tr('What HaSwa AI read', 'Kilichosomwa na HaSwa AI'),
-                style: _t(12.5, w: FontWeight.w700, c: _grey)),
-            children: [for (final e in evidence) _partCard(e)],
-          ),
-        ),
+      hasTxt ? ZaReveal(child: _aiBody(context)) : _paragraph(context),
+      if (!hasTxt) _images(context),
       _diagram(context),
-      _lessons(context),
-      _related(context),
-      _ddgButton(context),
-      _trace(context),
-      const Divider(height: 18, color: _line),
+      const SizedBox(height: 14),
     ]);
   }
 }
