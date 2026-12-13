@@ -79,7 +79,9 @@ class ZingBottomBar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        const _AnnounceCard(),
+        Container(
         decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(top: BorderSide(color: Color(0xFFE8EEF5)))),
@@ -106,7 +108,8 @@ class ZingBottomBar extends StatelessWidget {
                         : const SizedBox.shrink())),
           ]),
         ),
-      );
+      ),
+    ]);
 }
 
 class _MoreSheet extends StatelessWidget {
@@ -216,5 +219,105 @@ class _MoreSheet extends StatelessWidget {
             const SizedBox(height: 8),
           ]),
         ),
+      );
+}
+
+class _Ann {
+  static final ValueNotifier<Map<String, dynamic>?> cur = ValueNotifier(null);
+  static DateTime? _at;
+  static bool _busy = false;
+
+  static Future<void> load() async {
+    if (_busy) return;
+    if (_at != null && DateTime.now().difference(_at!).inSeconds < 60) return;
+    _busy = true;
+    try {
+      final d = await Api.get('/api/announcements.php?a=current');
+      if (d['error'] == null) {
+        final a = d['announcement'];
+        cur.value = a is Map ? Map<String, dynamic>.from(a) : null;
+        _at = DateTime.now();
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  static Future<void> dismiss() async {
+    final a = cur.value;
+    if (a == null) return;
+    cur.value = null;
+    await Api.post('/api/announcements.php?a=seen', {'id': a['id']});
+  }
+}
+
+class _AnnounceCard extends StatefulWidget {
+  const _AnnounceCard();
+  @override
+  State<_AnnounceCard> createState() => _AnnounceCardState();
+}
+
+class _AnnounceCardState extends State<_AnnounceCard> {
+  @override
+  void initState() {
+    super.initState();
+    _Ann.load();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<Map<String, dynamic>?>(
+        valueListenable: _Ann.cur,
+        builder: (_, a, __) {
+          if (a == null) return const SizedBox.shrink();
+          final body = (a['body'] ?? '').toString();
+          return ValueListenableBuilder<Color>(
+            valueListenable: ZTheme.accent,
+            builder: (_, ac, __) => Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
+              decoration: BoxDecoration(
+                color: ac,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(18)),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x2E000000),
+                      blurRadius: 10,
+                      offset: Offset(0, -3))
+                ],
+              ),
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                        padding: EdgeInsets.only(top: 2),
+                        child: Icon(Icons.campaign_rounded,
+                            color: Colors.white, size: 24)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                          Text('${a['title'] ?? ''}',
+                              style: _p(14, FontWeight.w700, Colors.white)),
+                          if (body.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(body,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: _p(12.5, FontWeight.w400, Colors.white)),
+                          ],
+                        ])),
+                    IconButton(
+                        onPressed: _Ann.dismiss,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close_rounded,
+                            color: Colors.white, size: 20)),
+                  ]),
+            ),
+          );
+        },
       );
 }
