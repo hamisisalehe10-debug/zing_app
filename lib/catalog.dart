@@ -1,3 +1,4 @@
+import 'seasonal.dart';
 import 'stats.dart';
 import 'topic.dart';
 import 'package:flutter/material.dart';
@@ -159,7 +160,7 @@ class _CatHomeState extends State<CatalogHomeScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
               child: Row(children: [
-                SvgPicture.asset('assets/brand/haswa_icon.svg', height: 44),
+                SeasonLogo(child: SvgPicture.asset('assets/brand/haswa_icon.svg', height: 44)),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text('HaSwa', style: _p(22, FontWeight.w800, ZTheme.accent.value))),
