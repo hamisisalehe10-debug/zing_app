@@ -555,7 +555,7 @@ class ExamResultScreen extends StatefulWidget {
 class _ExamResultState extends State<ExamResultScreen> {
   bool _loading = true;
   String? _err;
-  Map<String, dynamic> _d = {};
+  Map<String, dynamic> _data = {};
 
   @override
   void initState() {
@@ -571,7 +571,7 @@ class _ExamResultState extends State<ExamResultScreen> {
       if (d['error'] != null) {
         _err = d['error'].toString();
       } else {
-        _d = d;
+        _data = d;
       }
     });
   }
@@ -627,10 +627,10 @@ class _ExamResultState extends State<ExamResultScreen> {
     } else if (_err != null) {
       body = _msg(Icons.hourglass_empty_rounded, _err!);
     } else {
-      final qs = ((_d['questions'] as List?) ?? [])
+      final qs = ((_data['questions'] as List?) ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
-      final score = _d(_d['score']), total = _d(_d['total_marks']);
+      final score = _d(_data['score']), total = _d(_data['total_marks']);
       final pct = total > 0 ? (score / total * 100) : 0;
       body = ListView(padding: const EdgeInsets.all(14), children: [
         Container(
