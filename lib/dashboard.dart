@@ -1,3 +1,4 @@
+import 'search.dart';
 import 'stats.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -128,6 +129,33 @@ class _DashState extends State<DashboardScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           const HomeHeader(),
           const SizedBox(height: 8),
+          Builder(
+              builder: (c) => GestureDetector(
+                  onTap: () => Navigator.of(c).push(MaterialPageRoute<void>(
+                      builder: (_) => const ZSearchScreen())),
+                  child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(26),
+                          border: Border.all(color: const Color(0xFFDBE5F0))),
+                      child: Row(children: [
+                        const Icon(Icons.search_rounded,
+                            color: Color(0xFF8A97A6)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(
+                                tr('Search lessons, 3D, questions or ask AI\u2026',
+                                    'Tafuta masomo, 3D, maswali au uliza AI\u2026'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 14, color: Color(0xFF8A97A6)))),
+                        const Icon(Icons.auto_awesome_rounded,
+                            size: 20, color: Color(0xFF0B79C7)),
+                      ])))),
+          const SizedBox(height: 10),
           const HeroSlider(),
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
