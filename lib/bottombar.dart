@@ -12,6 +12,7 @@ import 'topbar.dart';
 import 'lang.dart';
 import 'books.dart';
 import 'za.dart';
+import 'exams.dart';
 
 const Color _b1 = Color(0xFF0B79C7);
 const Color _off = Color(0xFF8A97A6);
@@ -191,6 +192,9 @@ class _MoreSheet extends StatelessWidget {
             _row(Icons.bar_chart_rounded,
                 tr('Learning Statistics', 'Takwimu za Kujifunza'),
                 tr('Progress \u2022 Analytics', 'Maendeleo \u2022 Uchambuzi'), () => _push(const ZingStatsScreen())),
+            _row(Icons.assignment_rounded, tr('Examinations', 'Mitihani'),
+                tr('Exams \u2022 Results', 'Mitihani \u2022 Matokeo'),
+                () => _push(const ExamsScreen())),
             _row(Icons.chat_bubble_rounded, tr('Chat', 'Gumzo'),
                 tr('Message other learners', 'Wasiliana na wanafunzi wengine'),
                 () => _push(const ChatListScreen()),
@@ -232,7 +236,7 @@ class _Ann {
     if (_at != null && DateTime.now().difference(_at!).inSeconds < 60) return;
     _busy = true;
     try {
-      final d = await Api.get('/api/announcements.php?a=current');
+      final d = await Api.get('/api/announcements.php?a=current&form=${await ExamPrefs.getForm()}');
       if (d['error'] == null) {
         final a = d['announcement'];
         cur.value = a is Map ? Map<String, dynamic>.from(a) : null;
@@ -320,4 +324,9 @@ class _AnnounceCardState extends State<_AnnounceCard> {
           );
         },
       );
+}
+
+void refreshAnnouncements() {
+  _Ann._at = null;
+  _Ann.load();
 }
