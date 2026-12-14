@@ -120,6 +120,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
 
   Future<void> _init() async {
     _form = await ExamPrefs.getForm();
+    if (_form > 0) Api.post('/api/exams.php?a=setform', {'form': _form});
     if (!mounted) return;
     if (_form > 0) {
       await _load();
@@ -152,6 +153,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
 
   Future<void> _pick(int f) async {
     await ExamPrefs.setForm(f);
+    Api.post('/api/exams.php?a=setform', {'form': f});
     refreshAnnouncements();
     if (!mounted) return;
     setState(() => _form = f);
