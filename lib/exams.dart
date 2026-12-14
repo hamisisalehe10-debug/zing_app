@@ -79,11 +79,43 @@ class _ExamsScreenState extends State<ExamsScreen> {
   bool _loading = true;
   String? _err;
   List<Map<String, dynamic>> _ex = [];
+  Duration _off = Duration.zero;
+  Timer? _tick;
 
   @override
   void initState() {
     super.initState();
     _init();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted &&
+          _ex.any((e) => _state(e) == 'upcoming' || _state(e) == 'open')) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  DateTime _now() => DateTime.now().toUtc().add(_off);
+
+  String _state(Map<String, dynamic> e) {
+    if (e['state'].toString() == 'released') return 'released';
+    final n = _now();
+    if (n.isBefore(_utc(e['start_at'].toString()))) return 'upcoming';
+    if (n.isBefore(_utc(e['lock_at'].toString()))) return 'open';
+    return 'closed';
+  }
+
+  String _cd(Map<String, dynamic> e) {
+    var d = _utc(e['start_at'].toString()).difference(_now());
+    if (d.isNegative) d = Duration.zero;
+    if (d.inDays >= 1) return '${d.inDays}d ${d.inHours % 24}h';
+    final h = d.inHours, m = d.inMinutes % 60, sc = d.inSeconds % 60;
+    return h > 0 ? '$h:${_z(m)}:${_z(sc)}' : '${_z(m)}:${_z(sc)}';
   }
 
   Future<void> _init() async {
@@ -111,6 +143,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
       return;
     }
     final l = (d['exams'] as List?) ?? [];
+    _off = _utc(d['now'].toString()).difference(DateTime.now().toUtc());
     setState(() {
       _ex = l.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       _loading = false;
@@ -128,7 +161,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
   Future<void> _open(Map<String, dynamic> e) async {
     final id = (e['id'] as num).toInt();
     final title = e['title'].toString();
-    final st = e['state'].toString();
+    final st = _state(e);
     if (st == 'open') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => ExamTakeScreen(id: id, title: title)));
@@ -140,7 +173,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
   }
 
   Widget _card(Map<String, dynamic> e) {
-    final st = e['state'].toString();
+    final st = _state(e);
     final started = e['started'] == true;
     final sub = e['submitted'] == true;
     final when = _eat(e['start_at'].toString());
@@ -158,7 +191,7 @@ class _ExamsScreenState extends State<ExamsScreen> {
     } else if (st == 'upcoming') {
       chip = tr('Upcoming', 'Inasubiri');
       cc = const Color(0xFFA86A00);
-      btn = tr('Starts $when', 'Inaanza $when');
+      btn = tr('Starts in ${_cd(e)}', 'Inaanza baada ya ${_cd(e)}');
       on = false;
     } else if (st == 'released') {
       chip = tr('Results out', 'Matokeo yametoka');
