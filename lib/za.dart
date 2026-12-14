@@ -137,12 +137,36 @@ class _Hist {
 }
 
 class ZaScreen extends StatefulWidget {
-  const ZaScreen({super.key});
+  final String? initialQ;
+  const ZaScreen({super.key, this.initialQ});
   @override
   State<ZaScreen> createState() => _ZaState();
 }
 
 class _ZaState extends State<ZaScreen> {
+  bool _qAuto = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final q = widget.initialQ;
+    if (!_qAuto && q != null && q.trim().isNotEmpty) {
+      _qAuto = true;
+      _autoAsk(q.trim());
+    }
+  }
+
+  Future<void> _autoAsk(String q) async {
+    for (var i = 0; i < 50; i++) {
+      if (!mounted) return;
+      if (!loading && !busy) {
+        _ask(q);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+  }
+
   final ctl = TextEditingController();
   final sc = ScrollController();
   final List<_Msg> msgs = [];

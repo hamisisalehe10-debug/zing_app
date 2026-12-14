@@ -1,3 +1,4 @@
+import 'search.dart';
 import 'package:flutter/material.dart';
 import 'zingbanner.dart';
 import 'api.dart';
@@ -62,6 +63,23 @@ class _HomeHeaderState extends State<HomeHeader> {
             const SizedBox(height: 8),
             const BooksButton(),
           ]),
+        ),
+        Align(
+          alignment: Alignment.topRight,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12, right: 52),
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const ZSearchScreen())),
+              child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  color: Colors.transparent,
+                  child: const Icon(Icons.search_rounded,
+                      size: 28, color: Color(0xFF0B79C7))),
+            ),
+          ),
         ),
         const Align(alignment: Alignment.topRight, child: NotifBell()),
       ]),
