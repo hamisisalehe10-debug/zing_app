@@ -1,4 +1,3 @@
-import 'myvoice.dart';
 import 'za_icons.dart';
 import 'za_cfg.dart';
 import 'stats.dart';
@@ -179,7 +178,6 @@ class _ZaLivePageState extends State<ZaLivePage>
     super.initState();
     _ticker = createTicker(_onTick)..start();
     _initTts();
-    MyVoice.prepare();
   }
 
   Future<void> _initTts() async {
@@ -434,25 +432,17 @@ class _ZaLivePageState extends State<ZaLivePage>
     await sub.cancel();
   }
 
-  Future<Uint8List?> _voiceFor(String text, String voice, String lang) async {
-    if (lang == 'sw') {
-      final b = await MyVoice.synth(text);
-      if (b != null) return b;
-    }
-    return _fetch(text, voice);
-  }
-
   Future<void> _speak(String say, String lang, int my) async {
     final voice = await VoicePref.get();
     final sentences = _split(say);
     if (sentences.isEmpty) return;
     var shown = '';
     var langSet = false;
-    Future<Uint8List?> next = _voiceFor(sentences[0], voice, lang);
+    Future<Uint8List?> next = _fetch(sentences[0], voice);
     for (var i = 0; i < sentences.length; i++) {
       if (!mounted || my != _gen) return;
       final cur = next;
-      if (i + 1 < sentences.length) next = _voiceFor(sentences[i + 1], voice, lang);
+      if (i + 1 < sentences.length) next = _fetch(sentences[i + 1], voice);
       final audio = await cur;
       if (!mounted || my != _gen) return;
       shown = shown.isEmpty ? sentences[i] : '$shown ${sentences[i]}';
