@@ -1,3 +1,5 @@
+import 'za_cfg.dart';
+import 'stats.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -513,6 +515,66 @@ class _ZaLivePageState extends State<ZaLivePage>
         ),
       );
 
+  Widget _gemBg() {
+    Color hx(String k, Color d) {
+      final m = RegExp(r'^#?([0-9a-fA-F]{6})$').firstMatch(ZaCfg.s(k, ''));
+      return m == null ? d : Color(int.parse('FF${m.group(1)}', radix: 16));
+    }
+
+    return ValueListenableBuilder<Color>(
+      valueListenable: ZTheme.accent,
+      builder: (_, ac, __) => AnimatedBuilder(
+        animation: _model,
+        builder: (_, __) {
+          final c1 = hx('live_c1', ac);
+          final c2 = hx('live_c2',
+              Color.lerp(ac, const Color(0xFF9B6BFF), 0.6) ?? ac);
+          final a = _cl(0.30 +
+              0.55 * _cl(_model.glow) +
+              (_state == _S.listening ? 0.10 : 0.0));
+          return Stack(children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color.alphaBlend(
+                          c1.withAlpha(14), const Color(0xFFFAFAFA)),
+                      Color.alphaBlend(
+                          c1.withAlpha(46), const Color(0xFFF2F6FD)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: -80,
+              right: -80,
+              bottom: -170,
+              height: 460,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment.center,
+                    radius: 0.62,
+                    colors: [
+                      c1.withAlpha((255 * a).round()),
+                      c2.withAlpha((120 * a).round()),
+                      c2.withAlpha(0),
+                    ],
+                    stops: const [0.0, 0.55, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final listening = _state == _S.listening;
@@ -522,6 +584,7 @@ class _ZaLivePageState extends State<ZaLivePage>
       body: SafeArea(
         child: Stack(
           children: [
+            Positioned.fill(child: _gemBg()),
             Positioned.fill(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 236),

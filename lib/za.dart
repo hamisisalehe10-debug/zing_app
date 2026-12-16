@@ -713,6 +713,13 @@ class _ZaState extends State<ZaScreen> {
                   ),
                 ),
               ),
+              IconButton(
+                onPressed: (busy || loading)
+                    ? null
+                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const ZaLivePage())),
+                icon: Icon(Icons.graphic_eq_rounded, color: ac, size: 26),
+              ),
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: (busy || loading) ? null : () => _ask(),
