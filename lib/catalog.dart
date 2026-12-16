@@ -1,3 +1,4 @@
+import 'search.dart';
 import 'seasonal.dart';
 import 'stats.dart';
 import 'topic.dart';
@@ -167,6 +168,32 @@ class _CatHomeState extends State<CatalogHomeScreen> {
                 const SizedBox(width: 48, height: 48, child: NotifBell()),
               ]),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+              child: GestureDetector(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const ZSearchScreen())),
+                  child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(26),
+                          border: Border.all(color: const Color(0xFFDBE5F0))),
+                      child: Row(children: [
+                        const Icon(Icons.search_rounded, color: Color(0xFF8A97A6)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                            child: Text(
+                                tr('Search lessons, 3D, questions or ask AI\u2026',
+                                    'Tafuta masomo, 3D, maswali au uliza AI\u2026'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 14, color: Color(0xFF8A97A6)))),
+                        const Icon(Icons.auto_awesome_rounded,
+                            size: 20, color: Color(0xFF0B79C7)),
+                      ])))),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
               child: Align(
