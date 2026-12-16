@@ -23,6 +23,7 @@ dependencies:
   package_info_plus: ^8.0.2
   open_filex: ^4.5.0
   audioplayers: ^6.1.0
+  sherpa_onnx: ^1.12.0
   google_sign_in: ^6.2.2
   xml: ^6.5.0
   path_drawing: ^1.0.1
