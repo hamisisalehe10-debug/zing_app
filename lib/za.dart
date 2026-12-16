@@ -1583,7 +1583,10 @@ class _Answer extends StatelessWidget {
   }
 
   // "From Zing" lesson pills (no Wikipedia / DuckDuckGo).
-  Widget _fromRow(BuildContext c) {
+  Widget _fromRow(BuildContext c) => const SizedBox.shrink();
+
+  // ignore: unused_element
+  Widget _fromRowOld(BuildContext c) {
     final ss = _l(d['sources']).where((s) => _s(s['kind']) == 'zing').toList();
     if (ss.isEmpty) return const SizedBox.shrink();
     final shown = ss.take(2).toList();
