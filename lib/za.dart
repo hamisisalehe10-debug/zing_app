@@ -1,3 +1,4 @@
+import 'za_icons.dart';
 import 'za_cfg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'za_ui.dart';
@@ -146,6 +147,7 @@ class ZaScreen extends StatefulWidget {
 
 class _ZaState extends State<ZaScreen> {
   bool _qAuto = false;
+  bool _liveOn = false;
 
   @override
   void didChangeDependencies() {
@@ -503,7 +505,7 @@ class _ZaState extends State<ZaScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
                 child: Row(children: [
-                  Icon(icons[i % icons.length], color: ac, size: 24),
+                  ZaIco(const ['bulb', 'quiz', 'calc'][i % 3], color: ac, size: 24),
                   const SizedBox(width: 16),
                   Expanded(
                       child: Text(tr(chips[i]['en']!, chips[i]['sw']!),
@@ -648,7 +650,7 @@ class _ZaState extends State<ZaScreen> {
           child: Container(
             margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration( color: Color(0xFFEDEBE4), borderRadius: BorderRadius.only( topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomLeft: Radius.circular(18), bottomRight: Radius.circular(4))), child: Text(t, style: _zp(15, w: FontWeight.w400, h: 1.4)),
+            decoration: BoxDecoration(color: Color.alphaBlend(ac.withAlpha(28), Colors.white), borderRadius: BorderRadius.only( topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomLeft: Radius.circular(18), bottomRight: Radius.circular(4))), child: Text(t, style: _zp(15, w: FontWeight.w400, h: 1.4)),
           ),
         ),
       );
@@ -665,6 +667,68 @@ class _ZaState extends State<ZaScreen> {
           Expanded(child: Text(t, style: _t(14.5, h: 1.35))),
         ]),
       );
+
+  Widget _plusRow(BuildContext ctx, String ico, String t, String sub,
+          Color ac, VoidCallback f) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Navigator.of(ctx).pop();
+          f();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          child: Row(children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color.alphaBlend(ac.withAlpha(28), Colors.white)),
+              child: Center(child: ZaIco(ico, color: ac, size: 24)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+              Text(t, style: _zp(16, w: FontWeight.w600, c: _navy)),
+              Text(sub, style: _zp(13, w: FontWeight.w400, c: _tieMute)),
+            ])),
+          ]),
+        ),
+      );
+
+  void _plusMenu() {
+    if (busy || loading) return;
+    final ac = ZTheme.accent.value;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                    color: const Color(0xFFD9E2EC),
+                    borderRadius: BorderRadius.circular(3))),
+            const SizedBox(height: 14),
+            _plusRow(ctx, 'camera', tr('Photo of a question', 'Picha ya swali'),
+                tr('Take or choose a photo', 'Piga au chagua picha'), ac,
+                () => _pickPhoto()),
+            _plusRow(ctx, 'wave', tr('Live voice', 'Sauti ya Live'),
+                tr('Talk to HaSwa AI', 'Zungumza na HaSwa AI'), ac,
+                () => setState(() => _liveOn = true)),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Widget _input() => ValueListenableBuilder<Color>(
       valueListenable: ZTheme.accent, builder: (_, ac, __) => _inputBody(ac));
@@ -687,8 +751,8 @@ class _ZaState extends State<ZaScreen> {
                 ]),
             child: Row(children: [
               IconButton(
-                onPressed: (busy || loading) ? null : _pickPhoto,
-                icon: Icon(Icons.photo_camera_rounded, color: ac, size: 24),
+                onPressed: (busy || loading) ? null : _plusMenu,
+                icon: ZaIco('plus', color: ac, size: 26),
               ),
               Expanded(
                 child: TextField(
@@ -716,9 +780,8 @@ class _ZaState extends State<ZaScreen> {
               IconButton(
                 onPressed: (busy || loading)
                     ? null
-                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => const ZaLivePage())),
-                icon: Icon(Icons.graphic_eq_rounded, color: ac, size: 26),
+                    : () => setState(() => _liveOn = true),
+                icon: ZaIco('wave', color: ac, size: 26),
               ),
               const SizedBox(width: 6),
               GestureDetector(
@@ -734,8 +797,7 @@ class _ZaState extends State<ZaScreen> {
                       gradient: (busy || loading)
                           ? null
                           : LinearGradient(colors: [ac, ac.withAlpha(190)])),
-                  child: const Icon(Icons.arrow_upward_rounded,
-                      color: Colors.white, size: 24),
+                  child: const ZaIco('send', color: Colors.white, size: 24),
                 ),
               ),
             ]),
@@ -763,9 +825,18 @@ class _ZaState extends State<ZaScreen> {
       }
     }
     if (busy) items.add(_thinking());
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAF7),
-      body: SafeArea(
+    return WillPopScope(
+      onWillPop: () async {
+        if (_liveOn) {
+          setState(() => _liveOn = false);
+          return false;
+        }
+        return true;
+      },
+      child: Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(fit: StackFit.expand, children: [
+      SafeArea(
         bottom: false,
         child: Column(children: [
           _header(),
@@ -782,8 +853,25 @@ class _ZaState extends State<ZaScreen> {
           _input(),
         ]),
       ),
-      bottomNavigationBar: kb ? null : const ZingBottomBar(current: 1),
-    );
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !_liveOn,
+            child: AnimatedOpacity(
+              opacity: _liveOn ? 1 : 0,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+              child: _liveOn
+                  ? ZaLivePage(onClose: () {
+                      if (mounted) setState(() => _liveOn = false);
+                    })
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ]),
+      bottomNavigationBar:
+          (kb || _liveOn) ? null : const ZingBottomBar(current: 1),
+    ));
   }
 }
 
@@ -1434,7 +1522,7 @@ class _Answer extends StatelessWidget {
   }
 
 
-  TextStyle _serif() => GoogleFonts.sourceSerif4(
+  TextStyle _serif() => GoogleFonts.inter(
       fontSize: 16.5, fontWeight: FontWeight.w400, color: _tieInk, height: 1.65);
 
   Widget _md(String t) {

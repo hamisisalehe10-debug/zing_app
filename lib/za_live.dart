@@ -1,3 +1,4 @@
+import 'za_icons.dart';
 import 'za_cfg.dart';
 import 'stats.dart';
 import 'dart:async';
@@ -31,7 +32,9 @@ class _OrbModel extends ChangeNotifier {
   double level = 0.0; // how strongly the orb reacts (0..1)
   double glow = 0.0; // outer glow and rings
   double pulse = 0.0; // set on every spoken word
-  double mic = 0.0; // set from the microphone level
+  double mic = 0.0;
+  int mode = 0;
+  Color tint = const Color(0xFF3B6CEB); // set from the microphone level
   void tick() => notifyListeners();
 }
 
@@ -44,53 +47,61 @@ class _OrbPainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height / 2;
     final base = math.min(size.width, size.height) * 0.30;
-    final r = base * (1.0 + 0.04 * math.sin(m.phase * 1.3) + 0.14 * m.level);
+    final t = m.tint;
+    final r = base * (1.0 + 0.035 * math.sin(m.phase * 1.3) + 0.14 * m.level);
     final center = Offset(cx, cy);
 
-    // soft outer glow
     c.drawCircle(
         center,
-        r * 1.08,
+        r * 1.1,
         Paint()
-          ..color = Color.fromARGB((50 + 110 * m.glow).round(), 110, 145, 255)
+          ..color = t.withAlpha((40 + 110 * m.glow).round())
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 26 + 24 * m.level));
 
-    // listening rings
     if (m.glow > 0.05) {
-      for (var i = 0; i < 2; i++) {
-        final k = ((m.phase * 0.45) + i * 0.5) % 1.0;
+      for (var i = 0; i < 3; i++) {
+        final k = ((m.phase * 0.4) + i / 3.0) % 1.0;
         c.drawCircle(
             center,
-            r * (1.05 + 0.5 * k),
+            r * (1.04 + 0.55 * k),
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.5
-              ..color = Color.fromARGB(
-                  (120 * (1 - k) * m.glow).round(), 80, 120, 245));
+              ..strokeWidth = 2.0
+              ..color = t.withAlpha((110 * (1 - k) * m.glow).round()));
       }
     }
 
     final rect = Rect.fromCircle(center: center, radius: r);
     c.save();
     c.clipPath(Path()..addOval(rect));
-
-    // sky gradient: deep blue on top, misty in the middle, pale blue below
     c.drawRect(
         rect,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF3B6CEB),
-              Color(0xFF6B93F3),
-              Color(0xFFDDE6FF),
-              Color(0xFFB2C5F8)
+              t,
+              Color.lerp(t, Colors.white, 0.30)!,
+              Color.lerp(t, Colors.white, 0.84)!,
+              Color.lerp(t, Colors.white, 0.62)!,
             ],
-            stops: [0.0, 0.34, 0.64, 1.0],
+            stops: const [0.0, 0.34, 0.64, 1.0],
           ).createShader(rect));
 
-    // glossy highlight
+    final a = m.phase * 0.8;
+    final lc = Offset(
+        cx + r * 0.32 * math.cos(a), cy + r * 0.28 * math.sin(a * 1.3));
+    final lr = r * 0.6;
+    c.drawCircle(
+        lc,
+        lr,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            Colors.white.withAlpha(80),
+            Colors.white.withAlpha(0)
+          ]).createShader(Rect.fromCircle(center: lc, radius: lr)));
+
     c.drawOval(
         Rect.fromCenter(
             center: Offset(cx - r * 0.28, cy - r * 0.55),
@@ -101,7 +112,6 @@ class _OrbPainter extends CustomPainter {
           ..color = const Color(0x55FFFFFF));
     c.restore();
 
-    // thin rim
     c.drawCircle(
         center,
         r,
@@ -109,6 +119,22 @@ class _OrbPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
           ..color = const Color(0x40FFFFFF));
+
+    if (m.mode == 2) {
+      final rr = r * 1.14;
+      final sweep = SweepGradient(
+        colors: [t.withAlpha(0), t],
+        transform: GradientRotation(m.phase * 2.2),
+      ).createShader(Rect.fromCircle(center: center, radius: rr));
+      c.drawCircle(
+          center,
+          rr,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4
+            ..strokeCap = StrokeCap.round
+            ..shader = sweep);
+    }
   }
 
   @override
@@ -116,7 +142,8 @@ class _OrbPainter extends CustomPainter {
 }
 
 class ZaLivePage extends StatefulWidget {
-  const ZaLivePage({super.key});
+  final VoidCallback? onClose;
+  const ZaLivePage({super.key, this.onClose});
   @override
   State<ZaLivePage> createState() => _ZaLivePageState();
 }
@@ -558,7 +585,7 @@ class _ZaLivePageState extends State<ZaLivePage>
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     center: Alignment.center,
-                    radius: 0.62,
+                    radius: 0.5,
                     colors: [
                       c1.withAlpha((255 * a).round()),
                       c2.withAlpha((120 * a).round()),
@@ -578,6 +605,8 @@ class _ZaLivePageState extends State<ZaLivePage>
   @override
   Widget build(BuildContext context) {
     final listening = _state == _S.listening;
+    _model.mode = _state.index;
+    _model.tint = ZTheme.accent.value;
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       resizeToAvoidBottomInset: true,
@@ -652,28 +681,32 @@ class _ZaLivePageState extends State<ZaLivePage>
                     height: 56,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: listening ? const Color(0xFF3B6CEB) : Colors.white,
+                      color: listening ? ZTheme.accent.value : Colors.white,
                       boxShadow: const [
                         BoxShadow(color: Color(0x14000000), blurRadius: 12)
                       ],
                     ),
-                    child: Icon(
-                        listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                        color: listening ? Colors.white : const Color(0xFF1B2540)),
+                    child: ZaIco('mic', color: listening ? Colors.white : const Color(0xFF1B2540)),
                   ),
                 ),
                 const SizedBox(width: 10),
                 GestureDetector(
                   onTap: () async {
                     await _stopAll();
-                    if (mounted) Navigator.of(context).pop();
+                    if (mounted) {
+      if (widget.onClose != null) {
+        widget.onClose!();
+      } else {
+        Navigator.of(context).pop();
+      }
+    }
                   },
                   child: Container(
                     width: 56,
                     height: 56,
                     decoration: const BoxDecoration(
                         shape: BoxShape.circle, color: Color(0xFF111111)),
-                    child: const Icon(Icons.close_rounded, color: Colors.white),
+                    child: const ZaIco('close', color: Colors.white),
                   ),
                 ),
               ]),
