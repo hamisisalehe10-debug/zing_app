@@ -1,3 +1,4 @@
+import 'za_cfg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'za_ui.dart';
 import 'stats.dart';
@@ -180,6 +181,9 @@ class _ZaState extends State<ZaScreen> {
   @override
   void initState() {
     super.initState();
+    ZaCfg.load().then((_) {
+      if (mounted) setState(() {});
+    });
     _hello();
   }
 
@@ -449,7 +453,70 @@ class _ZaState extends State<ZaScreen> {
         ]),
       );
 
-  Widget _empty() => ValueListenableBuilder<Color>(
+  Widget _empty() {
+    final first = name.trim().isEmpty
+        ? tr('friend', 'rafiki')
+        : name.trim().split(' ').first;
+    final g = tr(ZaCfg.s('greet_en', "What's the vibe, {name}?"),
+            ZaCfg.s('greet_sw', 'Vipi leo, {name}?'))
+        .replaceAll('{name}', first);
+    final chips = ZaCfg.chips();
+    const icons = [
+      Icons.lightbulb_outline_rounded,
+      Icons.quiz_outlined,
+      Icons.calculate_outlined,
+      Icons.menu_book_rounded,
+      Icons.science_outlined,
+    ];
+    return ValueListenableBuilder<Color>(
+      valueListenable: ZTheme.accent,
+      builder: (_, ac, __) => ListView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        children: [
+          const SizedBox(height: 56),
+          Center(
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                      colors: [ac, ac.withAlpha(150)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight)),
+              child: const Icon(Icons.auto_awesome_rounded,
+                  color: Colors.white, size: 32),
+            ),
+          ),
+          const SizedBox(height: 26),
+          Text(g,
+              textAlign: TextAlign.center,
+              style: _zp(30, w: FontWeight.w600, c: _navy)),
+          const SizedBox(height: 40),
+          for (var i = 0; i < chips.length; i++)
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: (busy || loading)
+                  ? null
+                  : () => _ask(tr(chips[i]['en']!, chips[i]['sw']!)),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
+                child: Row(children: [
+                  Icon(icons[i % icons.length], color: ac, size: 24),
+                  const SizedBox(width: 16),
+                  Expanded(
+                      child: Text(tr(chips[i]['en']!, chips[i]['sw']!),
+                          style: _zp(16, w: FontWeight.w500, c: _navy))),
+                ]),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyOld() => ValueListenableBuilder<Color>(
       valueListenable: ZTheme.accent, builder: (_, ac, __) => _emptyBody(ac));
 
   Widget _emptyBody(Color ac) {
