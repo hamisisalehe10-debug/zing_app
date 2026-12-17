@@ -234,6 +234,23 @@ class _ZaState extends State<ZaScreen> {
   void initState() {
     super.initState();
     ZaCfg.rev.addListener(_cfgTick);
+    MyVoice.askData = (int bytes) async {
+      if (!mounted) return false;
+      final mb = (bytes / 1048576).ceil();
+      final r = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (c) => AlertDialog(
+          title: Text(tr('Download voice?', 'Pakua sauti?')),
+          content: Text(tr('The voice model is about $mb MB. Download now using mobile data?', 'Model ya sauti ni takriban MB $mb. Pakua sasa kwa data?')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Later', 'Baadaye'))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Download', 'Pakua'))),
+          ],
+        ),
+      );
+      return r == true;
+    };
     ZaCfg.load().whenComplete(MyVoice.start);
     _cfgTimer = Timer.periodic(
         const Duration(seconds: 60), (_) => ZaCfg.load());

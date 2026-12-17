@@ -21,6 +21,8 @@ class MyVoice {
 
   static const List<String> _langs = ['sw', 'en'];
   static bool _started = false;
+  static bool _dataOk = false;
+  static Future<bool> Function(int bytes)? askData;
   static String _root = '';
   static Future<void>? _scanned;
   static final Map<String, String> _ready = {};
@@ -33,6 +35,7 @@ class MyVoice {
   static Future<void> _doScan() async {
     try {
       _root = (await getApplicationSupportDirectory()).path;
+    _dataOk = File('$_root/.data_ok').existsSync();
       for (final l in _langs) {
         String? best;
         DateTime? bestAt;
@@ -55,7 +58,29 @@ class MyVoice {
   }
 
   // -------------------------------------------------------------- download
+  static Future<bool> _onWifi() async {
+    try {
+      final r = await Connectivity().checkConnectivity();
+      return r.contains(ConnectivityResult.wifi) ||
+          r.contains(ConnectivityResult.ethernet);
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> _netOk() async {
+    try {
+      if (await _onWifi()) return true;
+      if (ZaCfg.on('voice.wifi_only')) return false;
+      final r = await Connectivity().checkConnectivity();
+      return r.any((x) => x != ConnectivityResult.none);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ignore: unused_element
+  static Future<bool> _netOkOld() async {
     if (!ZaCfg.on('voice.wifi_only')) return true;
     try {
       final r = await Connectivity().checkConnectivity();
@@ -112,6 +137,16 @@ class MyVoice {
       return true;
     }
 
+    if (!_dataOk && !await _onWifi()) {
+      final ask = askData;
+      if (ask == null) return false;
+      final ok = await ask(total);
+      if (!ok) return true;
+      _dataOk = true;
+      try {
+        File('$_root/.data_ok').writeAsStringSync('1');
+      } catch (_) {}
+    }
     var finished = 0;
     pct.value = 0;
     final client = http.Client();
