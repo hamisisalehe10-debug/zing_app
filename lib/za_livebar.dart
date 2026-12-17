@@ -73,6 +73,7 @@ class _ZaLiveBarState extends State<ZaLiveBar> {
   Future<Uint8List?> _voiceFor(String text, String voice, String lang) async {
     final own = await MyVoice.synth(text, lang);
     if (own != null) return own;
+    if (!ZaCfg.on('voice.fallback')) return null;
     return _fetch(text, voice);
   }
 
@@ -198,7 +199,7 @@ class _ZaLiveBarState extends State<ZaLiveBar> {
       if (!mounted || my != _gen) return;
       if (audio != null) {
         await _play(audio);
-      } else {
+      } else if (ZaCfg.on('voice.fallback')) {
         try {
           await _tts.setLanguage(lang == 'sw' ? 'sw-TZ' : 'en-GB');
           await _tts.speak(sentences[i]);

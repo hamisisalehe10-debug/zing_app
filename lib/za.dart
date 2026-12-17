@@ -19,7 +19,7 @@ import 'package:gpt_markdown/gpt_markdown.dart';
 import 'za_blocks.dart';
 import 'za_livebar.dart';
 import 'myvoice.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
 
 const Color _navy = Color(0xFF101F35);
@@ -1884,7 +1884,6 @@ class ZaAnswerActions extends StatefulWidget {
 }
 
 class _ZaAnswerActionsState extends State<ZaAnswerActions> {
-  static final FlutterTts _tts = FlutterTts();
   bool copied = false, reading = false;
   int vote = 0;
 
@@ -1894,33 +1893,47 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  static final AudioPlayer _own = AudioPlayer();
+  int _run = 0;
+
   Future<void> _read() async {
+    final my = ++_run;
     if (reading) {
-      await _tts.stop();
-      if (mounted) setState(() => reading = false);
+      setState(() => reading = false);
+      await _own.stop();
       return;
     }
+    setState(() => reading = true);
+    final text = _plain(widget.text);
+    final sw = RegExp(r'\b(ni|ya|wa|kwa|na|katika)\b', caseSensitive: false)
+            .allMatches(text)
+            .length >=
+        2;
+    var spoke = false;
     try {
-      final l = tr('en-GB', 'sw-TZ');
-      final ok = await _tts.isLanguageAvailable(l);
-      if (ok == true || ok == 1) await _tts.setLanguage(l);
-      await _tts.setSpeechRate(0.46);
-      _tts.setCompletionHandler(() {
-        if (mounted) setState(() => reading = false);
-      });
-      _tts.setCancelHandler(() {
-        if (mounted) setState(() => reading = false);
-      });
-      if (mounted) setState(() => reading = true);
-      await _tts.speak(_plain(widget.text));
-    } catch (_) {
-      if (mounted) setState(() => reading = false);
+      for (final part in text.split(RegExp(r'(?<=[.!?])\s+'))) {
+        final wav = await MyVoice.synth(part, sw ? 'sw' : 'en');
+        if (!mounted || my != _run) return;
+        if (wav == null) break;
+        spoke = true;
+        final done = _own.onPlayerComplete.first;
+        await _own.play(BytesSource(wav));
+        await done.timeout(const Duration(seconds: 60), onTimeout: () {});
+        if (!mounted || my != _run) return;
+      }
+    } catch (_) {}
+    if (!mounted || my != _run) return;
+    setState(() => reading = false);
+    if (!spoke) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('HaSwa voice is not ready for this yet.',
+              'Sauti ya HaSwa bado haijawa tayari kwa hili.'))));
     }
   }
 
   @override
   void dispose() {
-    if (reading) _tts.stop();
+    if (reading) _own.stop();
     super.dispose();
   }
 
