@@ -197,8 +197,17 @@ class _FeedbackListState extends State<_FeedbackList> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${r['name'] ?? '?'}  ·  ${r['type']}'
-                            '${stars > 0 ? '  ·  $stars★' : ''}',
+                        Text.rich(
+                            TextSpan(children: [
+                              TextSpan(text: '${r['name'] ?? '?'}  ·  ${r['type']}'),
+                              if (stars > 0) ...[
+                                TextSpan(text: '  ·  $stars '),
+                                const WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Icon(Icons.star_rounded,
+                                        size: 16, color: Color(0xFFF5A623))),
+                              ],
+                            ]),
                             style: _f(15, w: FontWeight.w900)),
                         Text('${r['email'] ?? ''}  ·  ${r['created_at']}',
                             style: _f(12, w: FontWeight.w600, c: _grey)),

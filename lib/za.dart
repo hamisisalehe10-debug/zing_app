@@ -166,6 +166,7 @@ class _Msg {
   final bool me;
   final String text;
   final Map? data;
+  bool photo = false;
   final GlobalKey key = GlobalKey();
   _Msg.me(this.text)
       : me = true,
@@ -225,6 +226,7 @@ class _ZaState extends State<ZaScreen> {
   final List<_Msg> msgs = [];
   bool busy = false;
   bool loading = false;
+  bool guided = false;
   int step = 0;
   String? chatId;
   String name = '';
@@ -383,7 +385,7 @@ class _ZaState extends State<ZaScreen> {
     Map d;
     try {
       d = await Api.post(
-          '/api/za.php', {'a': 'ask', 'q': q, 'chat_id': chatId ?? ''});
+          '/api/za.php', {'a': 'ask', 'q': q, 'chat_id': chatId ?? '', 'mode': guided ? 'guided' : ''});
     } catch (_) {
       d = {};
     }
@@ -417,13 +419,23 @@ class _ZaState extends State<ZaScreen> {
         builder: (c) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
               ListTile(
-                  leading: const Icon(Icons.photo_camera_rounded),
+                  leading: const Icon(Icons.photo_camera_outlined),
                   title: Text(tr('Take a photo', 'Piga picha')),
                   onTap: () => Navigator.pop(c, ImageSource.camera)),
               ListTile(
-                  leading: const Icon(Icons.photo_library_rounded),
+                  leading: const Icon(Icons.photo_library_outlined),
                   title: Text(tr('Choose from gallery', 'Chagua kutoka gallery')),
                   onTap: () => Navigator.pop(c, ImageSource.gallery)),
+              ListTile(
+                  leading: Icon(guided ? Icons.menu_book : Icons.menu_book_outlined),
+                  title: Text(tr('Guided learning', 'Jifunze hatua kwa hatua')),
+                  subtitle: Text(guided
+                      ? tr('On. Tap to turn off', 'Imewashwa. Bonyeza kuzima')
+                      : tr('Get step-by-step help', 'Pata msaada hatua kwa hatua')),
+                  onTap: () {
+                    setState(() => guided = !guided);
+                    Navigator.pop(c);
+                  }),
             ])));
     if (src == null || !mounted) return;
     try {
@@ -441,7 +453,7 @@ class _ZaState extends State<ZaScreen> {
     ctl.clear();
     FocusScope.of(context).unfocus();
     setState(() {
-      msgs.add(_Msg.me('📷 ${note.isEmpty ? tr('Photo homework', 'Kazi ya nyumbani (picha)') : note}'));
+      msgs.add((_Msg.me(note.isEmpty ? tr('Photo homework', 'Kazi ya nyumbani (picha)') : note)..photo = true));
       busy = true;
       step = 0;
     });
@@ -874,6 +886,29 @@ class _ZaState extends State<ZaScreen> {
         ]),
       );
 
+  Widget _guidedChip() => Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+          child: GestureDetector(
+            onTap: () => setState(() => guided = false),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFEEF3FB),
+                  borderRadius: BorderRadius.circular(18)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.menu_book_outlined, size: 17, color: ZTheme.accent.value),
+                const SizedBox(width: 6),
+                Text(tr('Guided learning', 'Hatua kwa hatua'),
+                    style: _zp(12.5, w: FontWeight.w600, c: ZTheme.accent.value)),
+                const SizedBox(width: 6),
+                Icon(Icons.close, size: 15, color: _tieMute),
+              ]),
+            ),
+          ),
+        );
+
   @override
   Widget build(BuildContext context) {
     final kb = MediaQuery.of(context).viewInsets.bottom > 0;
@@ -881,11 +916,23 @@ class _ZaState extends State<ZaScreen> {
     for (var mi = 0; mi < msgs.length; mi++) {
       final m = msgs[mi];
       if (m.me) {
-        items.add(_bubbleMe(m.text));
+        items.add(m.photo
+            ? Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Padding(
+                    padding: const EdgeInsets.only(right: 16, top: 6),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.photo_camera_outlined, size: 15, color: _tieMute),
+                      const SizedBox(width: 4),
+                      Text(tr('Photo', 'Picha'),
+                          style: _zp(11.5, w: FontWeight.w500, c: _tieMute)),
+                    ])),
+                _bubbleMe(m.text),
+              ])
+            : _bubbleMe(m.text));
       } else if (m.data != null) {
         final lastQ = mi > 0 && msgs[mi - 1].me ? msgs[mi - 1].text : '';
         final canRegen =
-            mi == msgs.length - 1 && !busy && lastQ.isNotEmpty && !lastQ.startsWith('📷');
+            mi == msgs.length - 1 && !busy && lastQ.isNotEmpty && !(mi > 0 && msgs[mi - 1].photo);
         items.add(Container(
             key: m.key,
             child: _Answer(m.data!, onRegen: canRegen ? _regen : null)));
@@ -909,6 +956,7 @@ class _ZaState extends State<ZaScreen> {
         bottom: false,
         child: Column(children: [
           _header(),
+          if (guided) _guidedChip(),
           Expanded(
               child: loading
                   ? Center(
