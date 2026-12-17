@@ -907,7 +907,8 @@ class _ZaState extends State<ZaScreen> {
               ]),
             ),
           ),
-        );
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
