@@ -1,6 +1,6 @@
 import 'za_icons.dart';
 import 'za_cfg.dart';
-import 'za_extra.dart' hide ZaQuiz;
+import 'za_extra.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'za_ui.dart';
 import 'stats.dart';
@@ -17,7 +17,7 @@ import 'lang.dart';
 import 'lesson.dart';
 import 'topic.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
-import 'za_blocks.dart';
+import 'za_blocks.dart' hide ZaQuiz;
 import 'za_livebar.dart';
 import 'za_livesheet.dart';
 import 'za_stream.dart';
