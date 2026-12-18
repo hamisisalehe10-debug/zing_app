@@ -66,6 +66,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
     final own = await MyVoice.synth(text, lang);
     if (own != null) return own;
     if (!ZaCfg.on('voice.fallback')) return null;
+    if (!ZaCfg.on('voice.server')) return null;
     return _fetch(text, voice);
   }
 
@@ -237,6 +238,54 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
     ]);
   }
 
+  Widget _bars() {
+    const a = [14.0, 26.0, 38.0, 26.0, 14.0];
+    const b = [32.0, 16.0, 26.0, 36.0, 18.0];
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var k = 0; k < 5; k++)
+        AnimatedContainer(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeInOut,
+            width: 6,
+            height: _big ? b[k] : a[k],
+            margin: const EdgeInsets.symmetric(horizontal: 2.5),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
+    ]);
+  }
+
+  Widget _orb() {
+    final on = _state == _L.listening || _state == _L.talking;
+    return GestureDetector(
+        onTap: _state == _L.thinking ? null : _listen,
+        child: AnimatedContainer(
+            duration: const Duration(milliseconds: 700),
+            width: 96,
+            height: 96,
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: _state == _L.thinking
+                        ? const [Color(0xFF8E6BD8), Color(0xFF4F7FD8)]
+                        : const [Color(0xFF2F9BE8), Color(0xFF1FB5C9)]),
+                boxShadow: [
+                  BoxShadow(
+                      color: const Color(0xFF2F9BE8).withOpacity(on ? 0.55 : 0.25),
+                      blurRadius: on ? 38 : 16,
+                      spreadRadius: on ? 8 : 0)
+                ]),
+            child: Center(
+                child: _state == _L.thinking
+                    ? const SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
+                    : on
+                        ? _bars()
+                        : const Icon(Icons.mic_rounded, size: 42, color: Colors.white))));
+  }
+
   Widget _circle(Widget child, {Color bg = const Color(0xFF262624), VoidCallback? onTap, double size = 52}) =>
       GestureDetector(
           onTap: onTap,
@@ -271,9 +320,9 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
               : Opacity(
                   opacity: fade,
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Padding(
-                        padding: EdgeInsets.only(top: 4, right: 12),
-                        child: Icon(Icons.graphic_eq_rounded, size: 20, color: Color(0xFF8A8A86))),
+                    Padding(
+                        padding: const EdgeInsets.only(top: 5, right: 12),
+                        child: SvgPicture.string(kHaswaBot, width: 22, height: 22)),
                     Expanded(
                         child: Text(text,
                             style: GoogleFonts.sourceSerif4(fontSize: 20, height: 1.45, color: Colors.white))),
@@ -320,12 +369,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
                   scale: _state == _L.listening && _big ? 1.1 : 1,
                   duration: const Duration(milliseconds: 1100),
                   curve: Curves.easeInOut,
-                  child: _circle(
-                      Icon(_state == _L.listening ? Icons.mic : _state == _L.talking ? Icons.stop_rounded : Icons.mic_none,
-                          size: 34, color: Colors.white),
-                      bg: _state == _L.listening ? brand : const Color(0xFF262624),
-                      size: 86,
-                      onTap: _state == _L.thinking ? null : _listen))),
+                  child: _orb())),
           Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: Row(children: [

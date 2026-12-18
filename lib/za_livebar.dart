@@ -72,6 +72,7 @@ class _ZaLiveBarState extends State<ZaLiveBar> {
     final own = await MyVoice.synth(text, lang);
     if (own != null) return own;
     if (!ZaCfg.on('voice.fallback')) return null;
+    if (!ZaCfg.on('voice.server')) return null;
     return _fetch(text, voice);
   }
 

@@ -23,6 +23,7 @@ import 'za_livesheet.dart';
 import 'za_stream.dart';
 import 'myvoice.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:share_plus/share_plus.dart';
 
 const Color _navy = Color(0xFF101F35);
@@ -879,7 +880,13 @@ class _ZaState extends State<ZaScreen> {
                       height: 44,
                       decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: off ? const Color(0xFFC9D1DA) : _tieInk),
+                          color: off ? const Color(0xFFC9D1DA) : (has ? _tieInk : null),
+                          gradient: (!off && !has)
+                              ? const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFF2F9BE8), Color(0xFF1FB5C9)])
+                              : null),
                       child: has
                           ? const Icon(Icons.arrow_upward_rounded,
                               color: Colors.white, size: 24)
@@ -2023,6 +2030,7 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
       .trim();
 
   static final AudioPlayer _own = AudioPlayer();
+  static final FlutterTts _ptts = FlutterTts()..awaitSpeakCompletion(true);
   int _run = 0;
 
   Future<void> _read() async {
@@ -2030,6 +2038,7 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
     if (reading) {
       setState(() => reading = false);
       await _own.stop();
+      await _ptts.stop();
       return;
     }
     setState(() => reading = true);
@@ -2040,10 +2049,18 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
         2;
     var spoke = false;
     try {
+      final own = ZaCfg.on('voice.own');
       for (final part in text.split(RegExp(r'(?<=[.!?])\s+'))) {
-        final wav = await MyVoice.synth(part, sw ? 'sw' : 'en');
+        final wav = own ? await MyVoice.synth(part, sw ? 'sw' : 'en') : null;
         if (!mounted || my != _run) return;
-        if (wav == null) break;
+        if (wav == null) {
+          if (!ZaCfg.on('voice.fallback')) break;
+          spoke = true;
+          await _ptts.setLanguage(sw ? 'sw-TZ' : 'en-GB');
+          await _ptts.speak(part);
+          if (!mounted || my != _run) return;
+          continue;
+        }
         spoke = true;
         final done = _own.onPlayerComplete.first;
         await _own.play(BytesSource(wav));
