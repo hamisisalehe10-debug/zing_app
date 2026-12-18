@@ -17,15 +17,13 @@ import 'za_cfg.dart';
 
 const String kHaswaBot =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
-    '<rect width="512" height="512" rx="120" fill="#0B79C7"/>'
-    '<g fill="#fff"><rect x="96" y="104" width="76" height="312" rx="38"/>'
-    '<rect x="340" y="104" width="76" height="312" rx="38"/>'
-    '<rect x="140" y="194" width="232" height="144" rx="52"/>'
-    '<rect x="248" y="140" width="16" height="60" rx="8"/>'
-    '<circle cx="256" cy="132" r="24"/></g>'
-    '<rect x="174" y="228" width="164" height="72" rx="36" fill="#10273D"/>'
-    '<circle cx="220" cy="264" r="17" fill="#5EE6FF"/>'
-    '<circle cx="292" cy="264" r="17" fill="#5EE6FF"/></svg>';
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F9BE8"/><stop offset="1" stop-color="#0B6AB8"/></linearGradient></defs>'
+    '<rect width="512" height="512" rx="130" fill="url(#g)"/>'
+    '<g fill="#fff"><rect x="100" y="120" width="70" height="300" rx="35"/><rect x="342" y="120" width="70" height="300" rx="35"/>'
+    '<rect x="140" y="200" width="232" height="136" rx="56"/>'
+    '<path d="M256 70 L267 106 L303 118 L267 130 L256 166 L245 130 L209 118 L245 106 Z"/></g>'
+    '<rect x="176" y="232" width="160" height="68" rx="34" fill="#0F2A44"/>'
+    '<circle cx="222" cy="266" r="16" fill="#8FE9FF"/><circle cx="290" cy="266" r="16" fill="#8FE9FF"/></svg>';
 
 enum _L { idle, listening, thinking, talking }
 
@@ -228,12 +226,12 @@ class _ZaLiveBarState extends State<ZaLiveBar> {
     const ink = Color(0xFF10273D);
     final micOn = _state == _L.listening;
     return Container(
-      color: Colors.white,
+      color: const Color(0xFFF5F4ED),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
         decoration: BoxDecoration(
-            color: const Color(0xFFF0F4F9),
+            color: const Color(0xFFEFEDE4),
             borderRadius: BorderRadius.circular(30)),
         child: Row(children: [
           AnimatedScale(

@@ -1,5 +1,6 @@
 import 'za_icons.dart';
 import 'za_cfg.dart';
+import 'za_extra.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'za_ui.dart';
 import 'stats.dart';
@@ -18,16 +19,19 @@ import 'topic.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'za_blocks.dart';
 import 'za_livebar.dart';
+import 'za_livesheet.dart';
+import 'za_stream.dart';
 import 'myvoice.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:share_plus/share_plus.dart';
 
 const Color _navy = Color(0xFF101F35);
-const Color _line = Color(0xFFE5E5E5);
+const Color _line = Color(0xFFE3E0D3);
 const Color _grey = Color(0xFF777777);
-const Color _tieInk = Color(0xFF1B2A41);
-const Color _tieMute = Color(0xFF6B7785);
-const Color _gemBg = Color(0xFFF0F4F9);
+const Color _tieInk = Color(0xFF141413);
+const Color _tieMute = Color(0xFF6B6A63);
+const Color _gemBg = Color(0xFFEFEDE4);
+const Color _paper = Color(0xFFF5F4ED);
 const LinearGradient _gemGrad = LinearGradient(
     colors: [Color(0xFF4285F4), Color(0xFF9B72CB), Color(0xFFD96570)]);
 
@@ -63,7 +67,7 @@ class _GemStarState extends State<_GemStar>
       builder: (_, __) => Transform.rotate(
             angle: 0,
             child: Transform.scale(
-              scale: widget.spin ? 0.85 + 0.3 * _c.value : 1,
+              scale: widget.spin ? 0.88 + 0.26 * Curves.easeInOut.transform(_c.value) : 1,
               child: SvgPicture.string(kHaswaBot,
                   width: widget.size + 4, height: widget.size + 4),
             ),
@@ -254,6 +258,10 @@ class _ZaState extends State<ZaScreen> {
       return r == true;
     };
     ZaCfg.load().whenComplete(MyVoice.start);
+    ZaStyles.loadPrefs().then((_) {
+      if (mounted) setState(() {});
+    });
+    ZaStyles.loadMeta();
     _cfgTimer = Timer.periodic(
         const Duration(seconds: 60), (_) => ZaCfg.load());
     ZaCfg.load().then((_) {
@@ -380,12 +388,19 @@ class _ZaState extends State<ZaScreen> {
     _toEnd();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
-      if (mounted && step < 4) setState(() => step++);
+      if (mounted && step < ZaStyles.thinking.length - 1) setState(() => step++);
     });
     Map d;
     try {
       d = await Api.post(
-          '/api/za.php', {'a': 'ask', 'q': q, 'chat_id': chatId ?? '', 'mode': guided ? 'guided' : ''});
+          '/api/za.php', {
+        'a': 'ask',
+        'q': q,
+        'chat_id': chatId ?? '',
+        'mode': guided ? 'guided' : '',
+        'style': ZaStyles.style,
+        'lang': ZaStyles.lang
+      });
     } catch (_) {
       d = {};
     }
@@ -407,6 +422,7 @@ class _ZaState extends State<ZaScreen> {
     }
     setState(() {
       busy = false;
+      ZaStream.arm();
       msgs.add(m);
     });
     _toEnd(to: m.data != null ? m.key : null);
@@ -460,7 +476,7 @@ class _ZaState extends State<ZaScreen> {
     _toEnd();
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 1100), (_) {
-      if (mounted && step < 4) setState(() => step++);
+      if (mounted && step < ZaStyles.thinking.length - 1) setState(() => step++);
     });
     Map d;
     try {
@@ -485,6 +501,7 @@ class _ZaState extends State<ZaScreen> {
     }
     setState(() {
       busy = false;
+      ZaStream.arm();
       msgs.add(m);
     });
     _toEnd(to: m.data != null ? m.key : null);
@@ -541,7 +558,7 @@ class _ZaState extends State<ZaScreen> {
             const _GemStar(size: 20),
             const SizedBox(width: 8),
             Text(ZaCfg.t('title', 'HaSwa AI', 'HaSwa AI'),
-                style: _zp(19, w: FontWeight.w500)),
+                style: GoogleFonts.sourceSerif4(fontSize: 20, color: _tieInk)),
           ]))),
           IconButton(
               tooltip: tr('New chat', 'Mazungumzo mapya'),
@@ -571,15 +588,15 @@ class _ZaState extends State<ZaScreen> {
       builder: (_, ac, __) => ListView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         children: [
-          const SizedBox(height: 64),
-          ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (r) => _gemGrad.createShader(r),
-              child: Text(g,
-                  style: _zp(32, w: FontWeight.w600, c: Colors.white))),
-          const SizedBox(height: 4),
+          const SizedBox(height: 40),
+          const _GemStar(size: 30),
+          const SizedBox(height: 14),
+          Text(g,
+              style: GoogleFonts.sourceSerif4(
+                  fontSize: 31, height: 1.2, color: _tieInk)),
+          const SizedBox(height: 6),
           Text(ZaCfg.t('greet_sub', 'How can I help you today?', 'Naweza kukusaidiaje leo?'),
-              style: _zp(28, w: FontWeight.w600, c: const Color(0xFFB4B8C0))),
+              style: GoogleFonts.sourceSerif4(fontSize: 22, color: _tieMute)),
           const SizedBox(height: 36),
           for (var i = 0; i < chips.length; i++)
             InkWell(
@@ -685,29 +702,12 @@ class _ZaState extends State<ZaScreen> {
         ]);
   }
 
-  Widget _thinking() {
-    final steps = [
-      tr('Understanding your question…', 'Naelewa swali lako…'),
-      tr('Searching Zing lessons…', 'Natafuta kwenye masomo ya Zing…'),
-      tr('Thinking…', 'Ninafikiri…'),
-      tr('Finding pictures…', 'Natafuta picha…'),
-      tr('Writing your answer…', 'Naandika jibu lako…'),
-    ];
-    final cur = steps[step.clamp(0, steps.length - 1)];
-    return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 16),
-      child: Row(children: [
-        const _GemStar(size: 26, spin: true),
-        const SizedBox(width: 12),
-        Expanded(
-            child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Text(cur,
-                    key: ValueKey(cur),
-                    style: _zp(15, w: FontWeight.w500, c: _tieMute)))),
-      ]),
-    );
-  }
+  Widget _thinking() => ZaThinking(
+        step: step,
+        sw: tr('a', 'b') == 'b',
+        accent: ZTheme.accent.value,
+        leading: const _GemStar(size: 26, spin: true),
+      );
 
   Widget _bubbleMe(String t) => ValueListenableBuilder<Color>(
         valueListenable: ZTheme.accent,
@@ -716,7 +716,7 @@ class _ZaState extends State<ZaScreen> {
           child: Container(
             margin: const EdgeInsets.only(top: 10, bottom: 8, left: 50),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(color: _gemBg, borderRadius: BorderRadius.circular(22)), child: Text(t, style: _zp(15, w: FontWeight.w400, h: 1.4)),
+            decoration: const BoxDecoration(color: _gemBg, borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomLeft: Radius.circular(20), bottomRight: Radius.circular(6))), child: Text(t, style: _zp(15, w: FontWeight.w400, h: 1.4)),
           ),
         ),
       );
@@ -770,7 +770,7 @@ class _ZaState extends State<ZaScreen> {
     final ac = ZTheme.accent.value;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: _paper,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (ctx) => SafeArea(
@@ -790,6 +790,19 @@ class _ZaState extends State<ZaScreen> {
             _plusRow(ctx, 'wave', tr('Live voice', 'Sauti ya Live'),
                 tr('Talk to HaSwa AI', 'Zungumza na HaSwa AI'), ac,
                 () => setState(() => _liveOn = true)),
+            zaPlusRow(ctx, Icons.tune_rounded, tr('Style and language', 'Mtindo na lugha'),
+                tr('Teacher, Friend, Short, Form 1...', 'Mwalimu, Rafiki, Mfupi, Kidato cha 1...'), ac,
+                _pickStyle),
+            zaPlusRow(ctx, Icons.quiz_outlined, tr('Quiz me', 'Nijaribu'),
+                tr('Practice questions from your lessons', 'Maswali ya mazoezi kutoka masomoni'), ac,
+                () => setState(() {
+                      ctl.text = tr('Quiz me on ', 'Nijaribu kuhusu ');
+                      ctl.selection = TextSelection.collapsed(offset: ctl.text.length);
+                    })),
+            zaPlusRow(ctx, Icons.bookmark_outline_rounded, tr('My flashcards', 'Kadi zangu'),
+                tr('Answers you saved', 'Majibu uliyohifadhi'), ac,
+                () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => ZaCardsScreen(sw: tr('a', 'b') == 'b', accent: ac)))),
           ]),
         ),
       ),
@@ -806,7 +819,7 @@ class _ZaState extends State<ZaScreen> {
     return msgs.last.data;
   }
 
-  Widget _inputBody(Color ac) => _liveOn
+  Widget _inputBody(Color ac) => (_liveOn && !ZaCfg.on('live_full'))
       ? ZaLiveBar(
           onAsk: _liveAsk,
           onClose: () {
@@ -886,6 +899,39 @@ class _ZaState extends State<ZaScreen> {
         ]),
       );
 
+  void _pickStyle() => zaPickStyle(context,
+      sw: tr('a', 'b') == 'b',
+      accent: ZTheme.accent.value,
+      guided: guided,
+      onGuided: (v) {
+        if (mounted) setState(() => guided = v);
+      },
+      onChanged: () {
+        if (mounted) setState(() {});
+      });
+
+  Widget _styleChip() => Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+          child: GestureDetector(
+            onTap: _pickStyle,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+              decoration: BoxDecoration(
+                  color: const Color(0xFFEEF3FB),
+                  borderRadius: BorderRadius.circular(18)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.tune_rounded, size: 17, color: ZTheme.accent.value),
+                const SizedBox(width: 6),
+                Text(ZaStyles.label(tr('a', 'b') == 'b'),
+                    style: _zp(12.5, w: FontWeight.w600, c: ZTheme.accent.value)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
   Widget _guidedChip() => Align(
         alignment: Alignment.centerLeft,
         child: Padding(
@@ -951,13 +997,14 @@ class _ZaState extends State<ZaScreen> {
         return true;
       },
       child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _paper,
       body: Stack(fit: StackFit.expand, children: [
       SafeArea(
         bottom: false,
         child: Column(children: [
           _header(),
           if (guided) _guidedChip(),
+          if (ZaStyles.custom) _styleChip(),
           Expanded(
               child: loading
                   ? Center(
@@ -971,9 +1018,16 @@ class _ZaState extends State<ZaScreen> {
           _input(),
         ]),
       ),
+      if (_liveOn && ZaCfg.on('live_full'))
+        Positioned.fill(
+            child: ZaLiveSheet(
+                onAsk: _liveAsk,
+                onClose: () {
+                  if (mounted) setState(() => _liveOn = false);
+                })),
       ]),
       bottomNavigationBar:
-          kb ? null : const ZingBottomBar(current: 1),
+          (kb || _liveOn) ? null : const ZingBottomBar(current: 1),
     ));
   }
 }
@@ -1136,9 +1190,9 @@ class _HistoryState extends State<_HistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: _paper,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: _paper,
           elevation: 0,
           iconTheme: const IconThemeData(color: _navy),
           title: Text(tr('History', 'Historia'),
@@ -1526,7 +1580,7 @@ class _Answer extends StatelessWidget {
     showModalBottomSheet<void>(
       context: c,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: _paper,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => SafeArea(
@@ -1626,19 +1680,21 @@ class _Answer extends StatelessWidget {
   }
 
 
-  TextStyle _serif() => GoogleFonts.inter(
-      fontSize: 16.5, fontWeight: FontWeight.w400, color: _tieInk, height: 1.65);
+  TextStyle _serif() => GoogleFonts.sourceSerif4(
+      fontSize: 17, fontWeight: FontWeight.w400, color: _tieInk, height: 1.6);
 
   Widget _md(String t) {
     if (t.trim().isEmpty) return const SizedBox.shrink();
-    return GptMarkdown(
-      t.trim(),
-      style: _serif(),
-      codeBuilder: (ctx, name, code, closed) => ZaBlock(
-          name: name,
-          code: code,
-          fallback: ZaCodeCard(name: name, code: code)),
-    );
+    return ZaStream(
+        text: t.trim(),
+        builder: (shown) => GptMarkdown(
+              shown,
+              style: _serif(),
+              codeBuilder: (ctx, name, code, closed) => ZaBlock(
+                  name: name,
+                  code: code,
+                  fallback: ZaCodeCard(name: name, code: code)),
+            ));
   }
 
   // One picture placed inside the answer, right after the first paragraph.
@@ -1743,7 +1799,7 @@ class _Answer extends StatelessWidget {
         _inlineImage(c),
         _md(rest),
         const SizedBox(height: 4),
-        ZaAnswerActions(text: txt, onRegen: onRegen),
+        ZaAnswerActions(text: txt, onRegen: onRegen, q: _s(d['q'])),
         _fromRow(c),
       ]),
     );
@@ -1758,6 +1814,11 @@ class _Answer extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       hasTxt ? ZaReveal(child: _aiBody(context)) : _paragraph(context),
       if (!hasTxt) _images(context),
+      if (_s(d['mode']) == 'quiz' && d['quiz'] is Map)
+        ZaQuiz(
+            data: d['quiz'] as Map,
+            sw: tr('a', 'b') == 'b',
+            accent: ZTheme.accent.value),
       _diagram(context),
       const SizedBox(height: 14),
     ]);
@@ -1944,7 +2005,9 @@ class _ZaCodeCardState extends State<ZaCodeCard> {
 class ZaAnswerActions extends StatefulWidget {
   final String text;
   final VoidCallback? onRegen;
-  const ZaAnswerActions({super.key, required this.text, this.onRegen});
+  final String q;
+  const ZaAnswerActions(
+      {super.key, required this.text, this.onRegen, this.q = ''});
   @override
   State<ZaAnswerActions> createState() => _ZaAnswerActionsState();
 }
@@ -2028,6 +2091,16 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
       if (ZaCfg.on('read_aloud'))
       btn(reading ? Icons.stop_circle_outlined : Icons.volume_up_outlined,
           reading ? on : grey, _read, tr('Read aloud', 'Soma kwa sauti')),
+      btn(Icons.bookmark_add_outlined, grey, () async {
+        final body = _plain(widget.text);
+        final front = widget.q.trim().isNotEmpty ? widget.q.trim() : body.split('. ').first;
+        final ok = await ZaCards.add(front, body);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(ok
+                ? tr('Saved to your flashcards.', 'Imehifadhiwa kwenye kadi zako.')
+                : tr('Already saved.', 'Tayari imehifadhiwa.'))));
+      }, tr('Save as flashcard', 'Hifadhi kama kadi')),
       btn(Icons.ios_share_rounded, grey,
           () => Share.share(widget.text), tr('Share', 'Shiriki')),
       btn(copied ? Icons.check_rounded : Icons.copy_rounded,
