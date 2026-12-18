@@ -876,8 +876,8 @@ class _ZaState extends State<ZaScreen> {
                                 ? () => setState(() => _liveOn = true)
                                 : null)),
                     child: Container(
-                      width: 44,
-                      height: 44,
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: off ? const Color(0xFFC9D1DA) : (has ? _tieInk : null),
@@ -890,7 +890,7 @@ class _ZaState extends State<ZaScreen> {
                       child: has
                           ? const Icon(Icons.arrow_upward_rounded,
                               color: Colors.white, size: 24)
-                          : const ZaIco('wave', color: Colors.white, size: 24),
+                          : const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 21),
                     ),
                   );
                 },

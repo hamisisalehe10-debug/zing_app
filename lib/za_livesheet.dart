@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -28,7 +29,9 @@ class ZaLiveSheet extends StatefulWidget {
   State<ZaLiveSheet> createState() => _ZaLiveSheetState();
 }
 
-class _ZaLiveSheetState extends State<ZaLiveSheet> {
+class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStateMixin {
+  late final AnimationController _flow =
+      AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
   final SpeechToText _stt = SpeechToText();
   final FlutterTts _tts = FlutterTts();
   final AudioPlayer _player = AudioPlayer();
@@ -51,6 +54,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
 
   @override
   void dispose() {
+    _flow.dispose();
     _stopAll();
     _player.dispose();
     super.dispose();
@@ -227,26 +231,49 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
           gradient: RadialGradient(center: a, radius: r, colors: [c, c.withOpacity(0)])));
 
   Widget _glowLayer(bool on) {
-    final k = _big;
-    final o = on ? 1.0 : 0.45;
-    final th = _state == _L.thinking;
-    return Stack(children: [
-      _blob(Alignment(k ? -0.6 : 0.1, 1.15), 0.9, const Color(0xFF1E88E5).withOpacity(0.55 * o), 3200),
-      _blob(Alignment(k ? 0.7 : -0.2, 1.2), 0.8,
-          (th ? const Color(0xFF8E6BD8) : const Color(0xFF1FB5C9)).withOpacity(0.45 * o), 4200),
-      _blob(Alignment(k ? 0.0 : 0.6, 1.25), 0.7, const Color(0xFFFF9A6B).withOpacity(0.28 * o), 5200),
-    ]);
+    final talk = _state == _L.talking;
+    final amp = talk
+        ? 1.0
+        : _state == _L.listening
+            ? 0.72
+            : _state == _L.thinking
+                ? 0.55
+                : 0.3;
+    return AnimatedBuilder(
+        animation: _flow,
+        builder: (context, _) {
+          final t = _flow.value * 2 * math.pi;
+          Widget blob(double ph, int sp, Color c, double r) {
+            final x = math.sin(t * sp + ph) * 0.8;
+            final y = 1.12 + math.cos(t * sp + ph * 1.3) * (talk ? 0.26 : 0.1);
+            final rad = r * (0.92 + (talk ? 0.22 : 0.08) * math.sin(t * 2 + ph));
+            return DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                        center: Alignment(x, y),
+                        radius: rad,
+                        colors: [c.withOpacity(0.62 * amp), c.withOpacity(0)])),
+                child: const SizedBox.expand());
+          }
+
+          return Stack(children: [
+            blob(0.0, 1, const Color(0xFF2F8FE8), 0.95),
+            blob(2.1, 2, const Color(0xFF1FC2C9), 0.8),
+            blob(4.2, 3, const Color(0xFF8E6BD8), 0.72),
+            blob(5.5, 1, const Color(0xFFFF9A6B), 0.62),
+          ]);
+        });
   }
 
   Widget _bars() {
-    const a = [14.0, 26.0, 38.0, 26.0, 14.0];
-    const b = [32.0, 16.0, 26.0, 36.0, 18.0];
+    const a = [9.0, 18.0, 26.0, 18.0, 9.0];
+    const b = [22.0, 11.0, 18.0, 25.0, 12.0];
     return Row(mainAxisSize: MainAxisSize.min, children: [
       for (var k = 0; k < 5; k++)
         AnimatedContainer(
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeInOut,
-            width: 6,
+            width: 4.5,
             height: _big ? b[k] : a[k],
             margin: const EdgeInsets.symmetric(horizontal: 2.5),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3))),
@@ -259,8 +286,8 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
         onTap: _state == _L.thinking ? null : _listen,
         child: AnimatedContainer(
             duration: const Duration(milliseconds: 700),
-            width: 96,
-            height: 96,
+            width: 74,
+            height: 74,
             decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
@@ -283,7 +310,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
                         child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
                     : on
                         ? _bars()
-                        : const Icon(Icons.mic_rounded, size: 42, color: Colors.white))));
+                        : const Icon(Icons.mic_rounded, size: 32, color: Colors.white))));
   }
 
   Widget _circle(Widget child, {Color bg = const Color(0xFF262624), VoidCallback? onTap, double size = 52}) =>
@@ -331,7 +358,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> {
     return Material(
       color: const Color(0xFF141413),
       child: Stack(children: [
-        Positioned(left: 0, right: 0, bottom: 0, height: 460, child: _glowLayer(active)),
+        Positioned(left: 0, right: 0, bottom: 0, height: 560, child: _glowLayer(active)),
         SafeArea(
             child: Column(children: [
           Padding(
