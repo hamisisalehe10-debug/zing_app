@@ -1,6 +1,6 @@
 import 'za_icons.dart';
 import 'za_cfg.dart';
-import 'za_extra.dart';
+import 'za_extra.dart' hide ZaQuiz;
 import 'package:google_fonts/google_fonts.dart';
 import 'za_ui.dart';
 import 'stats.dart';
