@@ -39,6 +39,7 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStat
   bool _ready = false, _big = false;
   bool _sw = tr('en', 'sw') == 'sw';
   String _heard = '';
+  String _note = '';
   final List<List<dynamic>> _log = [];
   int _gen = 0;
   Timer? _pulse;
@@ -108,7 +109,15 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStat
     if (!mounted) return;
     try {
       _ready = _ready ||
-          await _stt.initialize(onError: (_) {
+          await _stt.initialize(onError: (e) {
+            final m = e.errorMsg;
+            _note = (m.contains('no_match') || m.contains('timeout'))
+                ? tr("I didn't hear anything. Tap the mic and speak.",
+                    'Sikusikia kitu. Gusa mic na uzungumze.')
+                : (m.contains('language')
+                    ? tr('This phone cannot recognise this language.',
+                        'Simu hii haitambui lugha hii.')
+                    : m);
             _set(_L.idle);
           }, onStatus: (x) {
             if (x == 'done' || x == 'notListening') _finish();
@@ -116,6 +125,14 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStat
     } catch (_) {}
     if (!_ready || !mounted) return;
     _heard = '';
+    _note = '';
+    final loc = await _pickLocale();
+    if (_sw && loc == null) {
+      _note = tr('This phone cannot recognise Swahili speech. Try English.',
+          'Simu hii haitambui sauti ya Kiswahili. Jaribu English.');
+      _set(_L.idle);
+      return;
+    }
     _set(_L.listening);
     try {
       await _stt.listen(
@@ -124,17 +141,38 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStat
           if (r.finalResult) _finish();
         },
         pauseFor: const Duration(seconds: 3),
-        localeId: _sw ? 'sw_TZ' : 'en_US',
+        localeId: loc,
       );
     } catch (_) {
       _set(_L.idle);
     }
   }
 
+  Future<String?> _pickLocale() async {
+    try {
+      final ls = await _stt.locales();
+      final prefs = _sw
+          ? ['sw_TZ', 'sw-TZ', 'sw_KE', 'sw-KE']
+          : ['en_US', 'en-US', 'en_GB', 'en-GB'];
+      for (final p in prefs) {
+        for (final l in ls) {
+          if (l.localeId == p) return l.localeId;
+        }
+      }
+      final want = _sw ? 'sw' : 'en';
+      for (final l in ls) {
+        if (l.localeId.toLowerCase().startsWith(want)) return l.localeId;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> _finish() async {
     if (_state != _L.listening) return;
     final q = _heard.trim();
     if (q.length < 2) {
+      _note = tr("I didn't hear anything. Tap the mic and speak.",
+          'Sikusikia kitu. Gusa mic na uzungumze.');
       _set(_L.idle);
       return;
     }
@@ -381,6 +419,12 @@ class _ZaLiveSheetState extends State<ZaLiveSheet> with SingleTickerProviderStat
                           textAlign: TextAlign.center,
                           style: GoogleFonts.sourceSerif4(
                               fontSize: 22, fontStyle: FontStyle.italic, color: Colors.white70))),
+                if (_state == _L.idle && (_note.isNotEmpty || _log.isEmpty))
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 18),
+                      child: Text(_note.isNotEmpty ? _note : _status(),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.sourceSerif4(fontSize: 17, color: Colors.white54))),
                 if (_state == _L.thinking)
                   Padding(
                       padding: const EdgeInsets.only(bottom: 18),
