@@ -1,6 +1,8 @@
 import 'experiments_screen.dart';
 import 'shelf_screen.dart';
 import 'package:flutter/material.dart';
+import 'extras.dart';
+import 'teacher.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'stats.dart';
 import 'api.dart';
@@ -209,6 +211,15 @@ class _MoreSheet extends StatelessWidget {
                             child: Text(n > 99 ? '99+' : '$n',
                                 style: _p(10, FontWeight.w700, Colors.white)))
                         : const SizedBox.shrink())),
+            _row(Icons.school_rounded, tr('Teacher', 'Mwalimu'),
+                tr('Get your teacher badge', 'Pata beji ya mwalimu'),
+                () => _push(const TeacherHubScreen())),
+            _row(Icons.people_alt_rounded, tr('Study Partner', 'Mshirika wa Kusoma'),
+                tr('Study together \u2022 Streaks', 'Someni pamoja \u2022 Streak'),
+                () => _push(const PartnerScreen())),
+            _row(Icons.card_giftcard_rounded, tr('Invite Friends', 'Alika Marafiki'),
+                tr('Get free premium days', 'Pata siku za premium bure'),
+                () => _push(const ReferralScreen())),
             _row(Icons.rate_review_rounded, tr('Feedback', 'Maoni'),
                 tr('Tell us what to improve', 'Tuambie tuboreshe nini'),
                 () => _push(const FeedbackScreen())),

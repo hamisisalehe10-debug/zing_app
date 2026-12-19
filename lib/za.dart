@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'extras.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2102,6 +2103,9 @@ class _ZaAnswerActionsState extends State<ZaAnswerActions> {
           vote == -1 ? on : grey,
           () => setState(() => vote = vote == -1 ? 0 : -1),
           tr('Bad answer', 'Jibu baya')),
+          btn(Icons.flag_outlined, grey,
+              () => showReportSheet(context, question: widget.q, answer: _plain(widget.text)),
+              tr('Report answer', 'Ripoti jibu')),
       if (widget.onRegen != null)
         btn(Icons.refresh_rounded, grey, widget.onRegen!,
             tr('Try again', 'Jaribu tena')),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'extras.dart';
+import 'teacher.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api.dart';
 
@@ -31,6 +33,18 @@ class AdminScreen extends StatelessWidget {
             elevation: 0,
             iconTheme: const IconThemeData(color: _ink),
             title: Text('Admin', style: _f(22, w: FontWeight.w900)),
+            actions: [
+              IconButton(
+                  tooltip: 'Answer reports',
+                  icon: const Icon(Icons.flag_outlined),
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute<void>(builder: (_) => const ReportsAdminScreen()))),
+              IconButton(
+                  tooltip: 'Teacher requests',
+                  icon: const Icon(Icons.school_outlined),
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute<void>(builder: (_) => const TeacherAdminScreen()))),
+            ],
             bottom: TabBar(
               labelColor: _teal,
               indicatorColor: _teal,
