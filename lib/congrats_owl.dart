@@ -64,6 +64,7 @@ class _OwlCelebrationState extends State<OwlCelebration>
                     'assets/hos_owl.riv',
                     fit: BoxFit.contain,
                     onInit: (a) {
+                      if (a.stateMachines.isEmpty) return;
                       final ctl = StateMachineController.fromArtboard(
                           a, a.stateMachines.first.name);
                       if (ctl == null) return;
