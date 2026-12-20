@@ -6,7 +6,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     env:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
       CXXFLAGS: "-Wno-nontrivial-memcall -Wno-error"
