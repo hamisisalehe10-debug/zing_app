@@ -9,7 +9,6 @@ jobs:
     runs-on: windows-2022
     env:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
-      CXXFLAGS: "-Wno-nontrivial-memcall -Wno-error"
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
