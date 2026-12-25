@@ -188,6 +188,13 @@ class _StudioState extends State<StoryStudio> {
                 icon: const Icon(Icons.image_outlined),
                 label: const Text('Weka picha'),
                 onPressed: () async {
+                  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
+                  if (x != null) await _upload(id, int.parse('${p['page']}'), 'image', x.path);
+                }),
+            TextButton.icon(
+                icon: const Icon(Icons.animation),
+                label: const Text('Weka katuni'),
+                onPressed: () async {
                   final x = await ImagePicker().pickImage(source: ImageSource.gallery);
                   if (x != null) await _upload(id, int.parse('${p['page']}'), 'image', x.path);
                 }),
