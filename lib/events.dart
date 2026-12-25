@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'debate.dart';
+import 'writers.dart';
 
 const String _site = 'https://zingapp.alwaysdata.net';
 
@@ -72,6 +73,18 @@ class _EventsState extends State<EventsScreen> {
             },
           ),
         ),
+        if (status == 'accepted')
+          ElevatedButton.icon(
+            onPressed: () => _open(const WriterKitchenScreen()),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Jiko la waandishi'),
+          ),
+        if (_d['admin'] == true)
+          OutlinedButton.icon(
+            onPressed: () => _open(const ChaptersAdminScreen()),
+            icon: const Icon(Icons.rate_review_outlined),
+            label: const Text('Sura za waandishi (Admin)'),
+          ),
         if (_d['admin'] == true)
           OutlinedButton.icon(
             onPressed: () => _open(const WriterAdminScreen()),
@@ -207,6 +220,12 @@ class _AdminState extends State<WriterAdminScreen> {
                 childrenPadding: const EdgeInsets.all(14),
                 children: [
                   SelectableText('${x['contact']}\n${x['school']}\nMada: ${x['topic']}\n\n${x['sample']}'),
+                  if (x['status'] == 'accepted')
+                    TextButton.icon(
+                      onPressed: () => assignChapter(context, x['user_id']),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Mpe sura'),
+                    ),
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                     TextButton(onPressed: () => _decide(x['id'], 'rejected'), child: const Text('Kataa')),
                     ElevatedButton(onPressed: () => _decide(x['id'], 'accepted'), child: const Text('Kubali')),

@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
+import 'coach.dart';
 
 String _em(dynamic d, String fb) {
   if (d is Map && d['error'] != null) return d['error'].toString();
@@ -552,6 +553,11 @@ class _RoomState extends State<DebateRoomScreen> {
         ),
       ));
     }
+    out.add(OutlinedButton.icon(
+      onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CoachScreen(id: widget.id))),
+      icon: const Icon(Icons.school_outlined),
+      label: const Text('Kocha wa mdahalo'),
+    ));
     final cert = d['cert'];
     if (cert != null) {
       out.add(Card(
