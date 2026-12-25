@@ -2,6 +2,7 @@ import 'experiments_screen.dart';
 import 'shelf_screen.dart';
 import 'package:flutter/material.dart';
 import 'debate.dart';
+import 'events.dart';
 import 'classes.dart';
 import 'extras.dart';
 import 'teacher.dart';
@@ -238,6 +239,9 @@ class _MoreSheet extends StatelessWidget {
             _row(Icons.record_voice_over_rounded, tr('Debate', 'Mdahalo'),
                 tr('Speak \u2022 Win certificates', 'Zungumza \u2022 Shinda vyeti'),
                 () => _push(const DebateHomeScreen())),
+            _row(Icons.celebration_rounded, tr('Events', 'Matukio'),
+                tr('Special offers', 'Offers maalum'),
+                () => _push(const EventsScreen())),
             _row(Icons.rate_review_rounded, tr('Feedback', 'Maoni'),
                 tr('Tell us what to improve', 'Tuambie tuboreshe nini'),
                 () => _push(const FeedbackScreen())),

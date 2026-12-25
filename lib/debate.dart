@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'myvoice.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -59,6 +61,82 @@ Future<bool> _setVoice(FlutterTts t, bool sw) async {
     } catch (_) {}
   }
   return false;
+}
+
+// Sauti ya HaSwa (ndani ya simu) - haihitaji Settings za simu
+class _HaSwaVoice {
+  final AudioPlayer _p = AudioPlayer();
+  Completer<void>? _wait;
+  int _run = 0;
+
+  static List<String> _parts(String t) {
+    final out = <String>[];
+    var cur = '';
+    for (final w in t.split(RegExp(r'\s+'))) {
+      cur = cur.isEmpty ? w : '$cur $w';
+      if (cur.length > 180 || (cur.length > 60 && RegExp(r'[.!?]$').hasMatch(w))) {
+        out.add(cur);
+        cur = '';
+      }
+    }
+    if (cur.isNotEmpty) out.add(cur);
+    return out;
+  }
+
+  /// false = sauti bado haijapakuliwa
+  Future<bool> play(String text, String lang) async {
+    final run = ++_run;
+    for (final part in _parts(text)) {
+      final bytes = await MyVoice.synth(part, lang);
+      if (run != _run) return true;
+      if (bytes == null) return false;
+      final c = _wait = Completer<void>();
+      final sub = _p.onPlayerComplete.listen((_) {
+        if (!c.isCompleted) c.complete();
+      });
+      try {
+        await _p.play(BytesSource(bytes));
+        await c.future.timeout(const Duration(seconds: 40));
+      } catch (_) {
+      } finally {
+        await sub.cancel();
+      }
+      if (run != _run) return true;
+    }
+    return true;
+  }
+
+  Future<void> stop() async {
+    _run++;
+    final c = _wait;
+    if (c != null && !c.isCompleted) c.complete();
+    try {
+      await _p.stop();
+    } catch (_) {}
+  }
+}
+
+Future<void> _downloadVoice(BuildContext context) async {
+  final old = MyVoice.askData;
+  MyVoice.askData = (int bytes) async {
+    if (!context.mounted) return false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Pakua sauti ya HaSwa?'),
+        content: Text('Takriban MB ${(bytes / 1048576).ceil()} za data. Ni mara moja tu.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Baadaye')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Pakua')),
+        ],
+      ),
+    );
+    return ok == true;
+  };
+  try {
+    await MyVoice.start();
+  } catch (_) {}
+  MyVoice.askData = old;
 }
 
 // ---------------------------------------------------------------- NYUMBANI
@@ -337,27 +415,33 @@ class _RoomState extends State<DebateRoomScreen> {
   String _err = '';
   Timer? _t;
   final FlutterTts _voice = FlutterTts();
+  final _HaSwaVoice _own = _HaSwaVoice();
   int _playing = -1;
 
   Future<void> _say(int i, String text, bool sw) async {
+    final same = _playing == i;
+    await _own.stop();
     await _voice.stop();
     if (!mounted) return;
-    if (_playing == i) {
+    setState(() => _playing = same ? -1 : i);
+    if (same) return;
+    final ok = await _own.play(text, sw ? 'sw' : 'en');
+    if (!mounted || _playing != i) return;
+    if (ok) {
       setState(() => _playing = -1);
       return;
     }
-    if (!await _setVoice(_voice, sw)) {
-      if (mounted) {
-        _sn(context, sw ? 'Simu haina sauti ya Kiswahili. Fungua Settings, tafuta Text-to-speech, pakua Kiswahili.' : 'Sauti ya English haipo kwenye simu.');
-      }
+    unawaited(_downloadVoice(context));
+    if (!sw && await _setVoice(_voice, false)) {
+      _voice.setCompletionHandler(() {
+        if (mounted) setState(() => _playing = -1);
+      });
+      await _voice.speak(text);
       return;
     }
-    _voice.setCompletionHandler(() {
-      if (mounted) setState(() => _playing = -1);
-    });
     if (!mounted) return;
-    setState(() => _playing = i);
-    await _voice.speak(text);
+    setState(() => _playing = -1);
+    _sn(context, 'Sauti ya HaSwa inaandaliwa. Ikimaliza kupakuliwa, bonyeza Sikiliza tena.');
   }
 
   @override
@@ -374,6 +458,7 @@ class _RoomState extends State<DebateRoomScreen> {
   void dispose() {
     _t?.cancel();
     _voice.stop();
+    _own.stop();
     super.dispose();
   }
 
@@ -614,6 +699,7 @@ class DebateSpeechScreen extends StatefulWidget {
 class _SpeechState extends State<DebateSpeechScreen> {
   final SpeechToText _stt = SpeechToText();
   final FlutterTts _tts = FlutterTts();
+  final _HaSwaVoice _own = _HaSwaVoice();
   final _notes = TextEditingController();
   final _typedCtl = TextEditingController();
   Timer? _timer;
@@ -645,6 +731,7 @@ class _SpeechState extends State<DebateSpeechScreen> {
     try {
       _tts.stop();
     } catch (_) {}
+    _own.stop();
     _notes.dispose();
     _typedCtl.dispose();
     super.dispose();
@@ -723,6 +810,12 @@ class _SpeechState extends State<DebateSpeechScreen> {
   Future<void> _chairSpeak() async {
     if (!_voice) return;
     try {
+      if (await _own.play(_chair(), _lang).timeout(const Duration(seconds: 40))) return;
+    } catch (_) {
+      await _own.stop();
+    }
+    if (!mounted || _phase != 'intro') return;
+    try {
       if (!await _setVoice(_tts, _sw)) return;
       await _tts.awaitSpeakCompletion(true);
       await _tts.speak(_chair()).timeout(const Duration(seconds: 25));
@@ -730,6 +823,7 @@ class _SpeechState extends State<DebateSpeechScreen> {
   }
 
   void _toPrep() {
+    _own.stop();
     _tts.stop();
     _timer?.cancel();
     setState(() => _phase = 'prep');
@@ -923,7 +1017,10 @@ class _SpeechState extends State<DebateSpeechScreen> {
               icon: Icon(_voice ? Icons.volume_up : Icons.volume_off),
               onPressed: () {
                 setState(() => _voice = !_voice);
-                if (!_voice) _tts.stop();
+                if (!_voice) {
+                  _tts.stop();
+                  _own.stop();
+                }
               },
             ),
           ]),
