@@ -1,3 +1,4 @@
+import 'stories.dart';
 import 'package:flutter/material.dart';
 import 'extras.dart';
 import 'teacher.dart';
@@ -34,6 +35,11 @@ class AdminScreen extends StatelessWidget {
             iconTheme: const IconThemeData(color: _ink),
             title: Text('Admin', style: _f(22, w: FontWeight.w900)),
             actions: [
+              IconButton(
+                  tooltip: 'Hadithi',
+                  icon: const Icon(Icons.auto_stories_outlined),
+                  onPressed: () => Navigator.push(context,
+                      MaterialPageRoute<void>(builder: (_) => const StoryStudio()))),
               IconButton(
                   tooltip: 'Answer reports',
                   icon: const Icon(Icons.flag_outlined),
