@@ -47,6 +47,20 @@ Future<void> _openCert(String code) async {
   await launchUrl(Uri.parse('$_site/cert.php?c=$code'), mode: LaunchMode.externalApplication);
 }
 
+Future<bool> _setVoice(FlutterTts t, bool sw) async {
+  for (final code in sw ? ['sw-TZ', 'sw-KE', 'sw'] : ['en-US', 'en-GB']) {
+    try {
+      final ok = await t.isLanguageAvailable(code);
+      if (ok == true || ok == 1) {
+        await t.setLanguage(code);
+        await t.setSpeechRate(0.45);
+        return true;
+      }
+    } catch (_) {}
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------- NYUMBANI
 
 class DebateHomeScreen extends StatefulWidget {
@@ -60,6 +74,7 @@ class _HomeState extends State<DebateHomeScreen> {
   bool _loading = true;
   String _err = '';
   String _lang = 'en';
+  String _cat = '';
 
   @override
   void initState() {
@@ -129,20 +144,43 @@ class _HomeState extends State<DebateHomeScreen> {
         ChoiceChip(label: const Text('English'), selected: _lang == 'en', onSelected: (_) => setState(() => _lang = 'en')),
         ChoiceChip(label: const Text('Kiswahili'), selected: _lang == 'sw', onSelected: (_) => setState(() => _lang = 'sw')),
       ]));
+      final xmas = d['xmas'] == true;
+      if (xmas) {
+        kids.add(const SizedBox(height: 10));
+        kids.add(GestureDetector(
+          onTap: () => setState(() => _cat = 'xmas'),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Image.network('$_site/assets/xmas/banner.png', errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          ),
+        ));
+      }
+      kids.add(const SizedBox(height: 10));
+      kids.add(const Text('Aina ya mada', style: TextStyle(fontWeight: FontWeight.w700)));
+      kids.add(Wrap(spacing: 8, children: [
+        for (final c in [
+          ['', 'Zote'],
+          ['easy', 'Rahisi'],
+          ['medium', 'Kati'],
+          ['hard', 'Ngumu'],
+          if (xmas) ['xmas', 'Krismasi'],
+        ])
+          ChoiceChip(label: Text(c[1]), selected: _cat == c[0], onSelected: (_) => setState(() => _cat = c[0])),
+      ]));
       kids.add(const SizedBox(height: 10));
       kids.add(ElevatedButton.icon(
-        onPressed: () => _open(DebateMatchScreen(lang: _lang, ai: false)),
+        onPressed: () => _open(DebateMatchScreen(lang: _lang, ai: false, cat: _cat)),
         icon: const Icon(Icons.search),
         label: const Text('Tafuta mpinzani'),
       ));
       kids.add(OutlinedButton.icon(
-        onPressed: () => _open(DebateMatchScreen(lang: _lang, ai: true)),
+        onPressed: () => _open(DebateMatchScreen(lang: _lang, ai: true, cat: _cat)),
         icon: const Icon(Icons.smart_toy_outlined),
         label: const Text('Fanya mazoezi na AI'),
       ));
       kids.add(const SizedBox(height: 6));
       kids.add(const Text(
-          'Cheti kinatolewa ukimshinda mwanafunzi halisi kwa hotuba za sauti zilizo ndani ya muda. Mazoezi na AI hayatoi cheti.',
+          'Cheti kinatolewa ukimshinda mwanafunzi au HaSwa AI kwa alama 70+ na hotuba za sauti zilizo ndani ya muda (kimoja kwa siku 7).',
           style: TextStyle(fontSize: 12)));
       kids.add(const SizedBox(height: 16));
       kids.add(const Text('Midahalo yangu', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)));
@@ -176,7 +214,8 @@ class _HomeState extends State<DebateHomeScreen> {
 class DebateMatchScreen extends StatefulWidget {
   final String lang;
   final bool ai;
-  const DebateMatchScreen({super.key, required this.lang, required this.ai});
+  final String cat;
+  const DebateMatchScreen({super.key, required this.lang, required this.ai, this.cat = ''});
   @override
   State<DebateMatchScreen> createState() => _MatchState();
 }
@@ -210,7 +249,7 @@ class _MatchState extends State<DebateMatchScreen> {
   Future<void> _aiMatch() async {
     _t?.cancel();
     setState(() => _msg = 'HaSwa AI inajiandaa kuwa mpinzani wako...');
-    final r = await _call('/api/debate.php?a=ai_match', {'lang': widget.lang});
+    final r = await _call('/api/debate.php?a=ai_match', {'lang': widget.lang, 'cat': widget.cat});
     if (!mounted) return;
     if (r is Map && r['ok'] == true) {
       _room((r['debate_id'] as num).toInt());
@@ -224,7 +263,7 @@ class _MatchState extends State<DebateMatchScreen> {
       _aiMatch();
       return;
     }
-    final r = await _call('/api/debate.php?a=queue_join', {'lang': widget.lang});
+    final r = await _call('/api/debate.php?a=queue_join', {'lang': widget.lang, 'cat': widget.cat});
     if (!mounted) return;
     if (r is Map && r['ok'] == true) {
       if (r['matched'] == true) {
@@ -297,6 +336,29 @@ class _RoomState extends State<DebateRoomScreen> {
   bool _loading = true;
   String _err = '';
   Timer? _t;
+  final FlutterTts _voice = FlutterTts();
+  int _playing = -1;
+
+  Future<void> _say(int i, String text, bool sw) async {
+    await _voice.stop();
+    if (!mounted) return;
+    if (_playing == i) {
+      setState(() => _playing = -1);
+      return;
+    }
+    if (!await _setVoice(_voice, sw)) {
+      if (mounted) {
+        _sn(context, sw ? 'Simu haina sauti ya Kiswahili. Fungua Settings, tafuta Text-to-speech, pakua Kiswahili.' : 'Sauti ya English haipo kwenye simu.');
+      }
+      return;
+    }
+    _voice.setCompletionHandler(() {
+      if (mounted) setState(() => _playing = -1);
+    });
+    if (!mounted) return;
+    setState(() => _playing = i);
+    await _voice.speak(text);
+  }
 
   @override
   void initState() {
@@ -311,6 +373,7 @@ class _RoomState extends State<DebateRoomScreen> {
   @override
   void dispose() {
     _t?.cancel();
+    _voice.stop();
     super.dispose();
   }
 
@@ -429,10 +492,10 @@ class _RoomState extends State<DebateRoomScreen> {
           ]),
         ),
       ));
-    } else if (won == true && d['opponent_ai'] != true) {
+    } else if (won == true) {
       out.add(const Padding(
         padding: EdgeInsets.all(8),
-        child: Text('Cheti kinatolewa kwa alama 70+ kwa hotuba za sauti ndani ya muda, dhidi ya mwanafunzi halisi.',
+        child: Text('Cheti kinatolewa kwa alama 70+ kwa hotuba za sauti ndani ya muda, kimoja kwa siku 7.',
             style: TextStyle(fontSize: 12)),
       ));
     }
@@ -519,7 +582,15 @@ class _RoomState extends State<DebateRoomScreen> {
             subtitle: Text('${mine ? 'Wewe' : d['opponent']} - sekunde ${s['secs']} - maneno ${s['words']}'),
             childrenPadding: const EdgeInsets.all(14),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text('${s['text']}'.isEmpty ? '(hakuna maandishi)' : '${s['text']}')],
+            children: [
+              Text('${s['text']}'.isEmpty ? '(hakuna maandishi)' : '${s['text']}'),
+              if ('${s['text']}'.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => _say(i, '${s['text']}', d['lang'] == 'sw'),
+                  icon: Icon(_playing == i ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
+                  label: Text(_playing == i ? 'Simamisha' : 'Sikiliza'),
+                ),
+            ],
           ),
         ));
       }
@@ -637,6 +708,8 @@ class _SpeechState extends State<DebateSpeechScreen> {
     try {
       final ok = await _stt.initialize(onStatus: _onStatus, onError: _onError);
       if (ok) _locale = await _pickLocale();
+      // Simu nyingine hazioroheshi Kiswahili ingawa zinaweza kukitambua
+      if (ok && _locale == null && _sw) _locale = 'sw_TZ';
       if (!ok || _locale == null) _typed = true;
     } catch (_) {
       _typed = true;
@@ -650,11 +723,7 @@ class _SpeechState extends State<DebateSpeechScreen> {
   Future<void> _chairSpeak() async {
     if (!_voice) return;
     try {
-      final code = _sw ? 'sw-TZ' : 'en-US';
-      final ok = await _tts.isLanguageAvailable(code);
-      if (!(ok == true || ok == 1)) return;
-      await _tts.setLanguage(code);
-      await _tts.setSpeechRate(0.45);
+      if (!await _setVoice(_tts, _sw)) return;
       await _tts.awaitSpeakCompletion(true);
       await _tts.speak(_chair()).timeout(const Duration(seconds: 25));
     } catch (_) {}
@@ -743,6 +812,12 @@ class _SpeechState extends State<DebateSpeechScreen> {
 
   void _onError(dynamic e) {
     _listening = false;
+    if ('${e.errorMsg}'.contains('language') && _phase == 'speak') {
+      _typedCtl.text = ('$_final $_partial').trim();
+      setState(() => _typed = true);
+      _sn(context, 'Simu haiwezi kutambua sauti ya lugha hii. Andika hotuba yako.');
+      return;
+    }
     _errCount++;
     if (_phase == 'speak') Future<void>.delayed(const Duration(milliseconds: 600), _startListen);
   }
