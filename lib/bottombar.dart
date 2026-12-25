@@ -144,48 +144,58 @@ class _MoreSheet extends StatelessWidget {
     _push(ProfileScreen(me: Me(d)));
   }
 
-  //ROWSCALED
+  //MENUGRID
   Widget _row(IconData ic, String title, String sub, VoidCallback go,
       {Widget? badge}) {
-    return InkWell(
-      onTap: () {
-        Navigator.pop(sheet);
-        go();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Color(0xFFE8EEF5)))),
-        child: Row(children: [
-          SizedBox(
-              width: 30,
-              child: Stack(clipBehavior: Clip.none, children: [
-                Icon(ic, size: 24, color: const Color(0xFF222B38)),
-                if (badge != null) Positioned(right: 0, top: -4, child: badge),
-              ])),
-          const SizedBox(width: 14),
-          Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: _p(18, FontWeight.w600, _ink)),
-            const SizedBox(height: 2),
-            Text(sub, style: _p(13.5, FontWeight.w400, _off)),
-          ])),
-          const Icon(Icons.chevron_right_rounded, color: _off),
-        ]),
+    final w = (MediaQuery.of(sheet).size.width - 28 - 16) / 3;
+    return SizedBox(
+      width: w,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Navigator.pop(sheet);
+          go();
+        },
+        child: Container(
+          height: 92,
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+          decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE8EEF5))),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Stack(clipBehavior: Clip.none, children: [
+              Icon(ic, size: 28, color: const Color(0xFF222B38)),
+              if (badge != null) Positioned(right: -8, top: -6, child: badge),
+            ]),
+            const SizedBox(height: 6),
+            Text(title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: _p(12.5, FontWeight.w600, _ink)),
+          ]),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.7),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
                 margin: const EdgeInsets.only(top: 14, bottom: 10),
                 width: 120,
                 height: 6,
                 decoration: BoxDecoration(
                     color: ZTheme.accent.value, borderRadius: BorderRadius.circular(3))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
             _row(Icons.menu_book_rounded, tr('Books', 'Vitabu'),
                 tr('Accessible digital textbooks', 'Vitabu vya kidijitali'),
                 () => _push(const BooksIntroScreen())),
@@ -239,8 +249,10 @@ class _MoreSheet extends StatelessWidget {
             _row(Icons.palette_rounded, tr('Theme', 'Mandhari'),
                 tr('Colour \u2022 Look', 'Rangi \u2022 Muonekano'),
                 () => _push(const ZingThemeScreen())),
-            const SizedBox(height: 8),
-          ]),
+                ]),
+              ),
+            ]),
+          ),
         ),
       );
 }
