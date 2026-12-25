@@ -385,3 +385,61 @@ class _ReaderState extends State<StoryReader> {
         ],
       ]));
 }
+
+class StoryList extends StatefulWidget {
+  const StoryList({super.key});
+  @override
+  State<StoryList> createState() => _StoryListState();
+}
+
+class _StoryListState extends State<StoryList> {
+  List<Map<String, dynamic>> items = [];
+  bool busy = true;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final d = await Api.get('$_api?a=list');
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      error = d['error']?.toString();
+      items = _maps(d['items']).where((s) => '${s['published']}' == '1').toList();
+    });
+  }
+
+  Widget _card(Map<String, dynamic> s) {
+    final pages = _maps(s['pages']);
+    return Card(
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.only(bottom: 12),
+        child: InkWell(
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute<void>(builder: (_) => StoryReader(story: s))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _picture(pages.isEmpty ? null : pages.first['image']),
+              ListTile(
+                  title: Text('${s['title']}'),
+                  trailing: const Icon(Icons.play_circle_fill)),
+            ])));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+      appBar: AppBar(title: const Text('Hadithi')),
+      body: busy
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.all(12), children: [
+                if (error != null) Text(error!),
+                if (error == null && items.isEmpty)
+                  const Text('Hadithi zinakuja hivi karibuni.'),
+                for (final s in items) _card(s),
+              ])));
+}
