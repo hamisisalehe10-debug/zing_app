@@ -18,6 +18,7 @@ import 'lang.dart';
 import 'books.dart';
 import 'za.dart';
 import 'exams.dart';
+import 'daily.dart';
 import 'stories.dart';
 
 const Color _b1 = Color(0xFF0B79C7);
@@ -201,6 +202,9 @@ class _MoreSheet extends StatelessWidget {
             _row(Icons.menu_book_rounded, tr('Books', 'Vitabu'),
                 tr('Accessible digital textbooks', 'Vitabu vya kidijitali'),
                 () => _push(const BooksIntroScreen())),
+            _row(Icons.today_rounded, tr('Today', 'Leo'),
+                tr('Word and challenge', 'Neno na changamoto'),
+                () => _push(const DailyScreen())),
             _row(Icons.auto_stories_rounded, tr('Stories', 'Hadithi'),
                 tr('Listen and read', 'Sikiliza na usome'),
                 () => _push(const StoryList())),
