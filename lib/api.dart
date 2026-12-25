@@ -150,20 +150,20 @@ class Api {
   }
 
   static Future<Map<String, dynamic>> post(
-      String path, Map<String, dynamic> body) async {
+      String path, Map<String, dynamic> body, {int secs = 15}) async {
     try {
       await _ensureCsrf();
       var r = await http
           .post(Uri.parse(baseUrl + path),
               headers: _headers(post: true), body: jsonEncode(body))
-          .timeout(const Duration(seconds: 15));
+          .timeout(Duration(seconds: secs));
       await _store(r);
       if (r.statusCode == 403) {
         await _ensureCsrf(force: true);
         r = await http
             .post(Uri.parse(baseUrl + path),
                 headers: _headers(post: true), body: jsonEncode(body))
-            .timeout(const Duration(seconds: 15));
+            .timeout(Duration(seconds: secs));
         await _store(r);
       }
       return _parse(r);

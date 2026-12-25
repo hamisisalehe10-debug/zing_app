@@ -32,10 +32,14 @@ Widget _picture(dynamic name) => FutureBuilder<File?>(
     key: ValueKey('$name'),
     future: _fetch(name),
     builder: (c, s) => Container(
-        height: 220,
+        height: '$name'.isEmpty || name == null ? 90 : 220,
         color: const Color(0xFFFFF6E5),
         alignment: Alignment.center,
-        child: s.data == null ? const Icon(Icons.image_outlined) : Image.file(s.data!)));
+        child: s.data != null
+            ? Image.file(s.data!, gaplessPlayback: true)
+            : s.connectionState == ConnectionState.waiting
+                ? const CircularProgressIndicator()
+                : const Icon(Icons.add_photo_alternate_outlined, color: Colors.black54)));
 
 Future<List<String>?> _ask(BuildContext c, List<String> labels, List<String> values) {
   final ctl = [for (final v in values) TextEditingController(text: v)];
@@ -90,20 +94,47 @@ class _StudioState extends State<StoryStudio> {
     if (d['error'] != null) _say(d['error']);
     setState(() {
       busy = false;
-      items = _maps(d['items']);
+      if (d['items'] != null) items = _maps(d['items']);
     });
   }
 
-  Future<void> _send(Map<String, dynamic> body) async {
+  Future<void> _send(Map<String, dynamic> body, [String? done]) async {
+    if (!mounted) return;
     setState(() => busy = true);
-    final d = await Api.post(_api, body);
-    if (d['error'] != null) _say(d['error']);
+    final d = await Api.post(_api, body, secs: body['a'] == 'upload' ? 120 : 30);
+    if (d['error'] != null) {
+      _say(d['error']);
+    } else if (done != null) {
+      _say(done);
+    }
     await _load();
   }
 
-  Future<void> _upload(int id, int page, String kind, String path) async =>
-      _send({'a': 'upload', 'id': id, 'page': page, 'kind': kind,
-        'ext': path.split('.').last, 'data': base64Encode(await File(path).readAsBytes())});
+  Future<void> _upload(int id, int page, String kind, String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (bytes.length > 2000000) {
+        _say('Faili ni kubwa mno (mwisho MB 2).');
+        return;
+      }
+      await _send({'a': 'upload', 'id': id, 'page': page, 'kind': kind,
+        'ext': path.split('.').last.toLowerCase(), 'data': base64Encode(bytes)}, 'Imehifadhiwa.');
+    } catch (_) {
+      _say('Imeshindikana kusoma faili.');
+    }
+  }
+
+  Future<void> _image(int id, int page, bool cartoon) async {
+    try {
+      final x = cartoon
+          ? await ImagePicker().pickImage(source: ImageSource.gallery)
+          : await ImagePicker().pickImage(
+              source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
+      if (x != null) await _upload(id, page, 'image', x.path);
+    } catch (_) {
+      _say('Imeshindikana kufungua picha.');
+    }
+  }
 
   Future<void> _record(int id, int page, String kind) async {
     await player.stop();
@@ -114,29 +145,59 @@ class _StudioState extends State<StoryStudio> {
     if (path != null) await _upload(id, page, kind, path);
   }
 
-  Widget _track(String label, dynamic name, int id, int page, String kind) =>
-      Row(children: [
-        Expanded(child: Text('$label ${'$name'.isEmpty ? '(hakuna)' : '(ipo)'}')),
-        IconButton(icon: const Icon(Icons.mic), onPressed: () => _record(id, page, kind)),
-        if ('$name'.isNotEmpty) ...[
-          IconButton(
-              icon: const Icon(Icons.play_arrow),
-              onPressed: () async {
-                final f = await _fetch(name);
-                if (f != null) await player.play(DeviceFileSource(f.path));
-              }),
-          IconButton(
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _send({'a': 'clear', 'id': id, 'page': page, 'kind': kind})),
-        ],
-      ]);
+  Future<bool> _sure(String q) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(title: Text(q), actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hapana')),
+                TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Futa')),
+              ])) ==
+      true;
+
+  Widget _track(String label, dynamic name, int id, int page, String kind) {
+    final has = '${name ?? ''}'.isNotEmpty;
+    return Row(children: [
+      Expanded(child: Text('$label ${has ? '✓' : '(hakuna)'}')),
+      IconButton(icon: const Icon(Icons.mic), onPressed: () => _record(id, page, kind)),
+      IconButton(
+          icon: const Icon(Icons.play_arrow),
+          onPressed: has
+              ? () async {
+                  final f = await _fetch(name);
+                  if (f == null) return _say('Imeshindikana kupakua sauti.');
+                  await player.stop();
+                  await player.play(DeviceFileSource(f.path));
+                }
+              : null),
+      IconButton(
+          icon: const Icon(Icons.delete_outline),
+          onPressed: has
+              ? () async {
+                  if (await _sure('Futa sauti hii?')) {
+                    await _send({'a': 'clear', 'id': id, 'page': page, 'kind': kind});
+                  }
+                }
+              : null),
+    ]);
+  }
 
   Future<void> _edit(Map<String, dynamic>? s) async {
-    final v = await _ask(context,
-        ['Kichwa', 'Maswali: swali | jibu sahihi | kosa | kosa (mstari mmoja kila swali)'],
-        ['${s?['title'] ?? ''}', '${s?['questions'] ?? ''}']);
-    if (v != null) {
-      await _send({'a': 'save', 'id': s?['id'] ?? 0, 'title': v[0], 'questions': v[1]});
+    var title = '${s?['title'] ?? ''}', quiz = '${s?['questions'] ?? ''}';
+    while (mounted) {
+      final v = await _ask(context,
+          ['Kichwa', 'Maswali: swali | jibu sahihi | kosa | kosa (mstari mmoja kila swali)'],
+          [title, quiz]);
+      if (v == null) return;
+      title = v[0];
+      quiz = v[1];
+      final bad = quiz.split('\n').any((l) => l.trim().isNotEmpty && l.split('|').length < 3);
+      if (title.trim().isEmpty) {
+        _say('Weka kichwa.');
+      } else if (bad) {
+        _say('Kila swali liwe: swali | jibu sahihi | kosa');
+      } else {
+        return _send({'a': 'save', 'id': s?['id'] ?? 0, 'title': title, 'questions': quiz});
+      }
     }
   }
 
@@ -145,14 +206,45 @@ class _StudioState extends State<StoryStudio> {
     if (v != null) await _send({'a': 'text', 'id': id, 'page': page, 'body': v[0]});
   }
 
-  Future<void> _delete(int id) async {
-    final yes = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(title: const Text('Futa hadithi yote?'), actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hapana')),
-              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Futa')),
-            ]));
-    if (yes == true) await _send({'a': 'delete', 'id': id});
+  Widget _page(int id, Map<String, dynamic> p) {
+    final n = int.parse('${p['page']}');
+    final has = '${p['image'] ?? ''}'.isNotEmpty;
+    return Card(
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          InkWell(onTap: () => _image(id, n, false), child: _picture(p['image'])),
+          ListTile(
+              title: Text('$n. ${p['body']}'),
+              trailing: const Icon(Icons.edit),
+              onTap: () => _text(id, n, '${p['body']}')),
+          Wrap(alignment: WrapAlignment.center, children: [
+            TextButton.icon(icon: const Icon(Icons.image_outlined),
+                label: const Text('Picha'), onPressed: () => _image(id, n, false)),
+            TextButton.icon(icon: const Icon(Icons.animation),
+                label: const Text('Katuni'), onPressed: () => _image(id, n, true)),
+            if (has)
+              TextButton.icon(icon: const Icon(Icons.hide_image_outlined),
+                  label: const Text('Ondoa'), onPressed: () async {
+                    if (await _sure('Futa picha hii?')) {
+                      await _send({'a': 'clear', 'id': id, 'page': n, 'kind': 'image'});
+                    }
+                  }),
+          ]),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(children: [
+                _track('Sauti', p['audio'], id, n, 'audio'),
+                _track('Athari', p['sfx'], id, n, 'sfx'),
+              ])),
+          TextButton(
+              onPressed: () async {
+                if (await _sure('Futa ukurasa $n?')) {
+                  await _send({'a': 'delpage', 'id': id, 'page': n});
+                }
+              },
+              child: const Text('Futa ukurasa')),
+        ]));
   }
 
   Widget _story(Map<String, dynamic> s) {
@@ -165,56 +257,60 @@ class _StudioState extends State<StoryStudio> {
         subtitle: Text(on ? 'Imechapishwa' : 'Rasimu'),
         childrenPadding: const EdgeInsets.all(12),
         children: [
-          Wrap(spacing: 8, children: [
-            FilledButton(
-                onPressed: () => _send({'a': 'publish', 'id': id, 'on': !on}),
-                child: Text(on ? 'Ficha' : 'Chapisha')),
-            OutlinedButton(onPressed: () => _edit(s), child: const Text('Hariri')),
-            OutlinedButton(
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute<void>(builder: (_) => StoryReader(story: s))),
-                child: const Text('Hakiki')),
-            TextButton(onPressed: () => _delete(id), child: const Text('Futa')),
+          Row(children: [
+            Expanded(
+                child: FilledButton(
+                    onPressed: () => _send({'a': 'publish', 'id': id, 'on': !on},
+                        on ? 'Imefichwa.' : 'Imechapishwa.'),
+                    child: Text(on ? 'Ficha' : 'Chapisha'))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: OutlinedButton(
+                    onPressed: () async {
+                      await player.stop();
+                      if (!mounted) return;
+                      await Navigator.push(context,
+                          MaterialPageRoute<void>(builder: (_) => StoryReader(story: s)));
+                    },
+                    child: const Text('Hakiki'))),
+            PopupMenuButton<String>(
+                onSelected: (v) async {
+                  if (v == 'edit') return _edit(s);
+                  if (await _sure('Futa hadithi yote?')) await _send({'a': 'delete', 'id': id});
+                },
+                itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Hariri kichwa na maswali')),
+                      PopupMenuItem(value: 'del', child: Text('Futa hadithi')),
+                    ]),
           ]),
           _track('Muziki wa chini', s['music'], id, 0, 'music'),
-          for (final p in pages) ...[
-            const Divider(),
-            _picture(p['image']),
-            ListTile(
-                title: Text('${p['page']}. ${p['body']}'),
-                trailing: const Icon(Icons.edit),
-                onTap: () => _text(id, int.parse('${p['page']}'), '${p['body']}')),
-            TextButton.icon(
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('Weka picha'),
-                onPressed: () async {
-                  final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1200, maxHeight: 1200, imageQuality: 80);
-                  if (x != null) await _upload(id, int.parse('${p['page']}'), 'image', x.path);
-                }),
-            TextButton.icon(
-                icon: const Icon(Icons.animation),
-                label: const Text('Weka katuni'),
-                onPressed: () async {
-                  final x = await ImagePicker().pickImage(source: ImageSource.gallery);
-                  if (x != null) await _upload(id, int.parse('${p['page']}'), 'image', x.path);
-                }),
-            _track('Sauti', p['audio'], id, int.parse('${p['page']}'), 'audio'),
-            _track('Athari', p['sfx'], id, int.parse('${p['page']}'), 'sfx'),
-          ],
-          TextButton(
-              onPressed: () => _text(id, pages.isEmpty ? 1 : int.parse('${pages.last['page']}') + 1, ''),
-              child: const Text('Ongeza ukurasa')),
+          for (final p in pages) _page(id, p),
+          OutlinedButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Ongeza ukurasa'),
+              onPressed: () => _text(id, pages.isEmpty ? 1 : int.parse('${pages.last['page']}') + 1, '')),
         ]);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Studio ya Hadithi')),
-      floatingActionButton: FloatingActionButton(
-          onPressed: () => _edit(null), child: const Icon(Icons.add)),
+      floatingActionButton: busy
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _edit(null),
+              icon: const Icon(Icons.add),
+              label: const Text('Hadithi mpya')),
       body: Column(children: [
         if (busy) const LinearProgressIndicator(),
-        Expanded(child: ListView(children: [for (final s in items) _story(s)])),
+        Expanded(
+            child: AbsorbPointer(
+                absorbing: busy,
+                child: RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                        padding: const EdgeInsets.only(bottom: 90),
+                        children: [for (final s in items) _story(s)])))),
       ]));
 }
 
@@ -231,6 +327,7 @@ class _RecorderState extends State<_Recorder> {
   String state = 'idle';
   String? path;
   int secs = 0;
+  bool denied = false;
 
   @override
   void dispose() {
@@ -241,7 +338,10 @@ class _RecorderState extends State<_Recorder> {
   }
 
   Future<void> _start() async {
-    if (!await rec.hasPermission()) return;
+    if (!await rec.hasPermission()) {
+      if (mounted) setState(() => denied = true);
+      return;
+    }
     await player.stop();
     final p = '${(await getTemporaryDirectory()).path}/rec_${DateTime.now().millisecondsSinceEpoch}.m4a';
     await rec.start(
@@ -265,6 +365,7 @@ class _RecorderState extends State<_Recorder> {
           padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('${secs}s', style: const TextStyle(fontSize: 32)),
+            if (denied) const Text('Ruhusu maikrofoni: Settings > Apps > Zing > Permissions'),
             Wrap(alignment: WrapAlignment.center, children: [
               if (state == 'idle') _b(Icons.mic, 'Anza', _start),
               if (state == 'on')
@@ -341,7 +442,10 @@ class _ReaderState extends State<StoryReader> {
     final a = await _fetch(pages[i]['audio']);
     final fx = await _fetch(pages[i]['sfx']);
     if (!mounted || mine != turn) return;
-    if (a == null) return;
+    if (a == null) {
+      if (fx != null) await voice.play(DeviceFileSource(fx.path));
+      return;
+    }
     sub = voice.onPlayerComplete.listen((_) {
       sub?.cancel();
       if (fx != null && mine == turn) voice.play(DeviceFileSource(fx.path));
