@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
@@ -30,8 +32,52 @@ class Updater {
     return true;
   }
 
+  static Future<void> _checkWin(BuildContext context, {bool manual = false}) async {
+    if (_shown && !manual) return;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final mine = int.tryParse(info.buildNumber) ?? 0;
+      final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+      final rq = await c.getUrl(Uri.parse('https://api.github.com/repos/hamisisalehe10-debug/zing_app/releases/tags/windows-latest'));
+      rq.headers.set('User-Agent', 'HaSwa-Windows');
+      final rs = await rq.close();
+      final body = await rs.transform(utf8.decoder).join();
+      c.close();
+      final m = RegExp(r'build=(\d+)').firstMatch(body);
+      final code = int.tryParse(m?.group(1) ?? '') ?? 0;
+      if (!context.mounted) return;
+      if (rs.statusCode != 200 || code <= mine) {
+        if (manual) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(tr('You have the latest version', 'Tayari una toleo jipya zaidi'))));
+        }
+        return;
+      }
+      _shown = true;
+      showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+                title: Text(tr('Update available', 'Toleo jipya lipo')),
+                content: Text(tr(
+                    'A new Windows version is ready. Download it, extract it and run zing_app.exe.',
+                    'Toleo jipya la Windows lipo. Lipakue, lifungue (Extract) na uendeshe zing_app.exe.')),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Later', 'Baadaye'))),
+                  TextButton(
+                      onPressed: () {
+                        launchUrl(Uri.parse('https://github.com/hamisisalehe10-debug/zing_app/releases/download/windows-latest/HaSwa-windows.zip'),
+                            mode: LaunchMode.externalApplication);
+                        Navigator.pop(context);
+                      },
+                      child: Text(tr('Download', 'Pakua'))),
+                ],
+              ));
+    } catch (_) {}
+  }
+
   static Future<void> check(BuildContext context, {bool manual = false}) async {
     if (const String.fromEnvironment('STORE') == 'play') return;
+    if (Platform.isWindows) return _checkWin(context, manual: manual);
     if (_shown && !manual) return;
     try {
       final info = await PackageInfo.fromPlatform();

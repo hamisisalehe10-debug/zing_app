@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:url_launcher/url_launcher.dart';
 import 'catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -91,7 +93,37 @@ class _AuthState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _googleWin() async {
+    setState(() {
+      err = null;
+      busy = true;
+    });
+    try {
+      final s = await Api.post('/api/google_dev.php', {'a': 'start'});
+      if (s['ok'] != true) throw (s['error'] ?? 'Could not start Google sign-in.');
+      await launchUrl(Uri.parse(s['url'].toString()), mode: LaunchMode.externalApplication);
+      for (var i = 0; i < 100; i++) {
+        await Future.delayed(const Duration(seconds: 3));
+        if (!mounted) return;
+        final d = await Api.post('/api/google_dev.php', {'a': 'poll', 'sid': s['sid'], 'sec': s['sec']});
+        if (d['ok'] == true) {
+          _go(d);
+          return;
+        }
+        if (d['wait'] != true) throw (d['error'] ?? 'Google sign-in failed.');
+      }
+      throw 'Timed out. Please try again.';
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        err = 'Google sign-in failed: $e';
+        busy = false;
+      });
+    }
+  }
+
   Future<void> _google() async {
+    if (Platform.isWindows) return _googleWin();
     setState(() {
       err = null;
       busy = true;

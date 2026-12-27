@@ -1,11 +1,16 @@
 name: Build Windows
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 concurrency:
   group: build-windows
   cancel-in-progress: true
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    permissions:
+      contents: write
     runs-on: windows-2022
     env:
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
@@ -17,10 +22,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=windows --org com.zing --project-name zing_app .
+      - name: Windows webview (replaces webview_flutter in this build only)
+        run: |
+          flutter pub remove webview_flutter
+          flutter pub add webview_all
       - name: Windows-only patch (workspace only, nothing is committed)
         run: python tools/windows_patch.py
       - run: flutter pub get
-      - run: flutter build windows --release
+      - run: flutter build windows --release --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }}
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath HaSwa-windows.zip
@@ -29,3 +38,10 @@ jobs:
           name: HaSwa-windows
           path: HaSwa-windows.zip
           retention-days: 7
+      - name: Publish to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --yes --cleanup-tag || true
+          gh release create windows-latest HaSwa-windows.zip --title "HaSwa for Windows" --notes "build=${{ github.run_number }}"
