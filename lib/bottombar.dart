@@ -2,6 +2,7 @@ import 'experiments_screen.dart';
 import 'shelf_screen.dart';
 import 'package:flutter/material.dart';
 import 'debate.dart';
+import 'cases.dart';
 import 'events.dart';
 import 'classes.dart';
 import 'extras.dart';
@@ -250,6 +251,9 @@ class _MoreSheet extends StatelessWidget {
             _row(Icons.celebration_rounded, tr('Events', 'Matukio'),
                 tr('Special offers', 'Offers maalum'),
                 () => _push(const EventsScreen())),
+            _row(Icons.search_rounded, tr('Detective cases', 'Kesi za Mpelelezi'),
+                tr('Solve real problems', 'Tatua matatizo halisi'),
+                () => _push(const CasesScreen())),
             _row(Icons.rate_review_rounded, tr('Feedback', 'Maoni'),
                 tr('Tell us what to improve', 'Tuambie tuboreshe nini'),
                 () => _push(const FeedbackScreen())),
